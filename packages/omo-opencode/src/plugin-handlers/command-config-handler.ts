@@ -9,6 +9,10 @@ import {
   loadOpencodeGlobalCommands,
   loadOpencodeProjectCommands,
 } from "../features/claude-code-command-loader";
+import {
+  areForgeKitCompatibilityCommandsConfigured,
+  areForgeKitWorkflowCommandsConfigured,
+} from "../features/forgekit-workflow/config";
 import { loadBuiltinCommands } from "../features/builtin-commands";
 import { resolveActiveBuiltinSkills } from "../features/builtin-skills";
 import { getSystemMcpServerNames } from "../features/claude-code-mcp-loader";
@@ -45,6 +49,8 @@ export async function applyCommandConfig(params: {
   const builtinCommands = loadBuiltinCommands(params.pluginConfig.disabled_commands, {
     useRegisteredAgents: true,
     teamModeEnabled: params.pluginConfig.team_mode?.enabled ?? false,
+    forgeKitCompatibilityCommandsEnabled: areForgeKitCompatibilityCommandsConfigured(params.pluginConfig),
+    forgeKitWorkflowCommandsEnabled: areForgeKitWorkflowCommandsConfigured(params.pluginConfig),
   });
   const builtinSkillCommands = builtinSkillsToCommandDefinitionRecord(
     resolveActiveBuiltinSkills({

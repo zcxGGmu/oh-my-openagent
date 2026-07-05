@@ -1,10 +1,8 @@
-# What Is Oh My OpenAgent?
+# What Is ForgeKit?
 
-Oh My OpenAgent is a multi-model agent orchestration harness for OpenCode. It transforms a single AI agent into a coordinated development team that actually ships code.
+ForgeKit is a structured open-source development workflow layer for OpenCode. It turns issue triage, repository exploration, spec planning, patch production, verification, and review into one file-backed lifecycle.
 
-Not locked to Claude. Not locked to OpenAI. Not locked to anyone.
-
-Just better results, cheaper models, real orchestration.
+ForgeKit is opt-in. Existing OpenCode sessions keep working as before unless you enable `forgekit.enabled`.
 
 ---
 
@@ -14,272 +12,148 @@ Just better results, cheaper models, real orchestration.
 
 Paste this into your LLM agent session:
 
-```
-Install and configure oh-my-openagent by following the instructions here:
+```text
+Install and configure ForgeKit by following the instructions here:
 https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/refs/heads/dev/docs/guide/installation.md
 ```
 
 Or read the full [Installation Guide](./installation.md) for manual setup, provider authentication, and troubleshooting.
 
-### Your First Task
+### Enable ForgeKit
 
-Once installed, just type:
-
-```
-ultrawork
-```
-
-That's it. The agent figures everything out — explores your codebase, researches patterns, implements the feature, verifies with diagnostics. Keeps working until done.
-
-Want more control? Press **Tab** to enter [Prometheus mode](./orchestration.md) for interview-based planning, then run `/start-work` for full orchestration.
-
----
-
-## The Philosophy: Breaking Free
-
-We used to call this "Claude Code on steroids." That was wrong.
-
-This isn't about making Claude Code better. It's about breaking free from the idea that one model, one provider, one way of working is enough. Anthropic wants you locked in. OpenAI wants you locked in. Everyone wants you locked in.
-
-Oh My OpenAgent doesn't play that game. It orchestrates across models, picking the right brain for the right job. Claude for orchestration. GPT for deep reasoning. Gemini for frontend. GPT-5.4 Mini for quick tasks. All working together, automatically.
-
----
-
-## How It Works: Agent Orchestration
-
-Instead of one agent doing everything, Oh My OpenAgent uses **specialized agents that delegate to each other** based on task type.
-
-**The Architecture:**
-
-```
-User Request
-    ↓
-[IntentGate] — Classifies what you actually want
-    ↓
-[Sisyphus] — Main orchestrator, plans and delegates
-    ↓
-    ├─→ [Prometheus] — Strategic planning (interview mode)
-    ├─→ [Atlas] — Todo orchestration and execution
-    ├─→ [Oracle] — Architecture consultation
-    ├─→ [Librarian] — Documentation/code search
-    ├─→ [Explore] — Fast codebase grep
-    └─→ [Category-based agents] — Specialized by task type
-```
-
-When Sisyphus delegates to a subagent, it doesn't pick a model name. It picks a **category** — `visual-engineering`, `ultrabrain`, `deep`, `artistry`, `quick`, `unspecified-low`, `unspecified-high`, `writing`. The category automatically maps to the right model. You touch nothing.
-
-For a deep dive into how agents collaborate, see the [Orchestration System Guide](./orchestration.md).
-
----
-
-## Meet the Agents
-
-### Sisyphus: The Discipline Agent
-
-Named after the Greek myth. He rolls the boulder every day. Never stops. Never gives up.
-
-Sisyphus is your main orchestrator. He plans, delegates to specialists, and drives tasks to completion with aggressive parallel execution. He doesn't stop halfway. He doesn't get distracted. He finishes.
-
-**Recommended models:**
-
-- **Claude Opus 4.7** — Best overall experience. Sisyphus was built with Claude-optimized prompts.
-- **Kimi K2.6** / **K2.5** — Great Claude-like alternatives. K2.6 is the current default fallback in the primary Sisyphus chain; many users run K2.6 or the K2.5/K2.6 combo exclusively.
-- **GLM 5** — Solid option, especially via Z.ai.
-
-Sisyphus works best on Claude Opus 4.7, Kimi K2.6 (or K2.5), and GLM 5.1. GPT-5.4 and GPT-5.5 now have dedicated prompt paths, but older GPT models are still a poor fit and should route to Hephaestus instead.
-
-### Hephaestus: The Legitimate Craftsman
-
-Named with intentional irony. Anthropic blocked OpenCode from using their API because of this project. So the team built an autonomous GPT-native agent instead.
-
-Hephaestus runs on GPT-5.5. Give him a goal, not a recipe. He explores the codebase, researches patterns, and executes end-to-end without hand-holding. He is the legitimate craftsman because he was born from necessity, not privilege.
-
-Use Hephaestus when you need deep architectural reasoning, complex debugging across many files, or cross-domain knowledge synthesis. Switch to him explicitly when the work demands GPT-5.5's particular strengths.
-
-**Why this beats vanilla Codex CLI:**
-
-- **Multi-model orchestration.** Pure Codex is single-model. OmO routes different tasks to different models automatically. GPT for deep reasoning. Gemini for frontend. GPT-5.4 Mini for speed. The right brain for the right job.
-- **Background agents.** Fire 5+ agents in parallel. Something Codex simply cannot do. While one agent writes code, another researches patterns, another checks documentation. Like a real dev team.
-- **Category system.** Tasks are routed by intent, not model name. `visual-engineering` gets Gemini. `ultrabrain` gets GPT-5.5 xhigh. `deep` gets GPT-5.5. `artistry` gets Gemini. `quick` gets GPT-5.4 Mini. `unspecified-low` gets fast cheap models. `unspecified-high` gets Claude Opus. `writing` gets prose-optimized models. No manual juggling.
-- **Accumulated wisdom.** Subagents learn from previous results. Conventions discovered in task 1 are passed to task 5. Mistakes made early aren't repeated. The system gets smarter as it works.
-
-### Prometheus: The Strategic Planner
-
-Prometheus interviews you like a real engineer. Asks clarifying questions. Identifies scope and ambiguities. Builds a detailed plan before a single line of code is touched.
-
-Press **Tab** to enter Prometheus mode, or type `@plan "your task"` from Sisyphus.
-
-### Atlas: The Conductor
-
-Atlas executes Prometheus plans. Distributes tasks to specialized subagents. Accumulates learnings across tasks. Verifies completion independently.
-
-Run `/start-work` to activate Atlas on your latest plan.
-
-### Oracle: The Consultant
-
-Read-only high-IQ consultant for architecture decisions and complex debugging. Consult Oracle when facing unfamiliar patterns, security concerns, or multi-system tradeoffs.
-
-### Supporting Cast
-
-- **Metis** — Gap analyzer. Catches what Prometheus missed before plans are finalized.
-- **Momus** — Ruthless reviewer. Validates plans against clarity, verification, and context criteria.
-- **Explore** — Fast codebase grep. Uses speed-focused models for pattern discovery.
-- **Librarian** — Documentation and OSS code search. Stays current on library APIs and best practices.
-- **Multimodal Looker** — Vision and screenshot analysis.
-
----
-
-## Working Modes
-
-### Ultrawork Mode: For the Lazy
-
-Type `ultrawork` or just `ulw`. That's it.
-
-The agent figures everything out. Explores your codebase. Researches patterns. Implements the feature. Verifies with diagnostics. Keeps working until done.
-
-This is the "just do it" mode. Full automatic. You don't have to think deep because the agent thinks deep for you.
-
-### Prometheus Mode: For the Precise
-
-Press **Tab** to enter Prometheus mode.
-
-Prometheus interviews you like a real engineer. Asks clarifying questions. Identifies scope and ambiguities. Builds a detailed plan before a single line of code is touched.
-
-Then run `/start-work` and Atlas takes over. Tasks are distributed to specialized subagents. Each completion is verified independently. Learnings accumulate across tasks. Progress tracks across sessions.
-
-Use Prometheus for multi-day projects, critical production changes, complex refactoring, or when you want a documented decision trail.
-
----
-
-## Agent Model Matching
-
-Different agents work best with different models. Oh My OpenAgent automatically assigns optimal models, but you can customize everything.
-
-### Default Configuration
-
-Models are auto-configured at install time. The interactive installer asks which providers you have, then generates optimal model assignments for each agent and category.
-
-At runtime, fallback chains ensure work continues even if your preferred provider is down. Each agent has a provider priority chain. The system tries providers in order until it finds an available model.
-
-### Custom Model Configuration
-
-You can override specific agents or categories in your config:
+Add this to your project config:
 
 ```jsonc
 {
-  "$schema": "https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/assets/oh-my-opencode.schema.json",
-
-  "agents": {
-    // Main orchestrator: Claude Opus or Kimi K2.6 work best
-    "sisyphus": {
-      "model": "kimi-for-coding/k2p5",
-      "ultrawork": { "model": "anthropic/claude-opus-4-7", "variant": "max" },
-    },
-
-    // Research agents: cheaper models are fine
-    "librarian": { "model": "google/gemini-3-flash" },
-    "explore": { "model": "github-copilot/grok-code-fast-1" },
-
-    // Architecture consultation: GPT or Claude Opus
-    "oracle": { "model": "openai/gpt-5.5", "variant": "high" },
-  },
-
-  "categories": {
-    // Frontend/UI work: Gemini dominates visual tasks
-    "visual-engineering": {
-      "model": "google/gemini-3.1-pro",
-      "variant": "high",
-    },
-
-    // Hard logic and architecture: GPT-5.5 xhigh
-    "ultrabrain": { "model": "openai/gpt-5.5", "variant": "xhigh" },
-
-    // Autonomous research and execution
-    "deep": { "model": "openai/gpt-5.5", "variant": "medium" },
-
-    // Creative and design work
-    "artistry": { "model": "google/gemini-3.1-pro", "variant": "high" },
-
-    // Quick tasks: fast and cheap
-    "quick": { "model": "openai/gpt-5.4-mini" },
-
-    // Low-effort fallback: cheapest available
-    "unspecified-low": { "model": "openai/gpt-5.4-mini" },
-
-    // High-effort fallback: best available
-    "unspecified-high": { "model": "anthropic/claude-opus-4-7", "variant": "max" },
-
-    // Prose and documentation
-    "writing": { "model": "anthropic/claude-opus-4-7", "variant": "high" },
-  },
+  "forgekit": {
+    "enabled": true
+  }
 }
 ```
 
-### Model Families
+Restart OpenCode after changing the setting. ForgeKit commands, skills, and guarded patch agents are registered during startup.
 
-**Claude-like models** (instruction-following, structured output):
+### Your First ForgeKit Task
 
-- Claude Opus 4.7, Claude Haiku 4.5
-- Kimi K2.6 / K2.5 — behaves very similarly to Claude
-- GLM 5 — Claude-like behavior, good for broad tasks
+Use `/forgekit` for a structured patch lifecycle:
 
-**GPT models** (explicit reasoning, principle-driven):
+```text
+/forgekit fix the failing parser tests and preserve backwards compatibility
+```
 
-- GPT-5.5 — deep coding powerhouse, required for Hephaestus and default for Oracle
-- GPT-5.4 Mini — fast and cheap utility tasks
+Use `/issue-scout` when starting from unresolved issues:
 
-**Different-behavior models**:
-
-- Gemini 3.1 Pro — excels at visual/frontend tasks
-- MiniMax M3 / M2.7 / M2.7-highspeed — fast and smart for utility tasks
-- Grok Code Fast 1 — optimized for code grep/search
-
-See the [Agent-Model Matching Guide](./agent-model-matching.md) for complete details on which models work best for each agent, safe vs dangerous overrides, and provider priority chains.
+```text
+/issue-scout collect actionable open issues and prepare development handoff bundles
+```
 
 ---
 
-## Why It's Better Than Pure Claude Code
+## Workflow
 
-Claude Code is good. But it's a single agent running a single model doing everything alone.
+ForgeKit organizes open-source work as explicit lifecycle stages:
 
-Oh My OpenAgent turns that into a coordinated team:
+```text
+Issue -> WorkItem -> Spec -> PatchPlan -> PatchCandidate -> Regression Evidence -> Review -> Archive
+```
 
-**Parallel execution.** Claude Code processes one thing at a time. OmO fires background agents in parallel — research, implementation, and verification happening simultaneously. Like having 5 engineers instead of 1.
+The lifecycle is intentionally file-backed:
 
-**Hash-anchored edits.** Claude Code's edit tool fails when the model can't reproduce lines exactly. OmO's `LINE#ID` content hashing validates every edit before applying. Grok Code Fast 1 went from 6.7% to 68.3% success rate just from this change.
+- Change state: `openspec/changes/<change-name>/.comet.yaml`
+- Patch artifacts: `.yuan-sheng/<change-name>/`
+- Issue handoff bundles: `.forgekit/work/<issue-id>/`
 
-**IntentGate.** Claude Code takes your prompt and runs. OmO classifies your true intent first — research, implementation, investigation, fix — then routes accordingly. Fewer misinterpretations, better results.
-
-**LSP + AST tools.** Workspace-level rename, go-to-definition, find-references, pre-build diagnostics, AST-aware code rewrites. IDE precision that vanilla Claude Code doesn't have.
-
-**Skills with embedded MCPs.** Each skill brings its own MCP servers, scoped to the task. Context window stays clean instead of bloating with every tool.
-
-**Discipline enforcement.** Todo enforcer yanks idle agents back to work. Comment checker strips AI slop. Ralph Loop keeps going until 100% done. The system doesn't let the agent slack off.
-
-**The fundamental advantage.** Models have different temperaments. Claude thinks deeply. GPT reasons architecturally. Gemini visualizes. Haiku moves fast. Single-model tools force you to pick one personality for all tasks. Oh My OpenAgent leverages them all, routing by task type. This isn't a temporary hack — it's the only architecture that makes sense as models specialize further. The gap between multi-model orchestration and single-model limitation widens every month. We're betting on that future.
+This keeps chat history useful but non-authoritative. Downstream agents and reviewers can inspect durable files instead of trusting a conversation transcript.
 
 ---
 
-## IntentGate
+## Roles
 
-Before acting on any request, Sisyphus classifies your true intent.
+ForgeKit uses maintainer-oriented role names:
 
-Are you asking for research? Implementation? Investigation? A fix? The Intent Gate figures out what you actually want, not just the literal words you typed. This means the agent understands context, nuance, and the real goal behind your request.
+| Role | Responsibility |
+| --- | --- |
+| `Maintainer` | Owns the request, selects the next stage, and keeps the lifecycle moving. |
+| `IssueScout` | Collects unresolved issues and creates development handoff bundles. |
+| `RepoScout` | Maps relevant source files, tests, logs, and impact surface. |
+| `SpecPlanner` | Converts the request into a concrete spec and implementation plan. |
+| `PatchBuilder` | Implements only after the PatchPlan is confirmed. |
+| `Verifier` | Runs targeted tests and records regression evidence. |
+| `Reviewer` | Reviews patch quality, evidence, and archive readiness. |
+| `Archivist` | Archives the completed change and syncs final state. |
 
-Claude Code doesn't have this. It takes your prompt and runs. Oh My OpenAgent thinks first, then acts.
+The visible patch agent is `forgekit-patch-builder`. Its permissions are guarded by default: patch work cannot silently broaden into unrestricted edits, web access, or delegation.
+
+---
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `/forgekit` | Main structured development entry. |
+| `/issue-scout` | Start from issues or maintainer requests and prepare handoff material. |
+| `/spec-plan` | Produce spec, design, and implementation planning artifacts. |
+| `/patch-build` | Build according to the confirmed plan. |
+| `/patch-verify` | Verify implementation, tests, evidence, and branch state. |
+| `/patch-review` | Run independent patch review before archive. |
+| `/change-archive` | Archive an approved and verified change. |
+| `/hotfix` | Focused bug-fix path with reduced design ceremony. |
+| `/tweak` | Small non-bug edit path for docs, prompts, or config. |
+
+Legacy implementation command names remain available only as compatibility aliases when their compatibility config is enabled. New docs and new workflows should use the ForgeKit command surface above.
+
+---
+
+## Work Modes
+
+### ForgeKit Mode
+
+Use ForgeKit for open-source patches that need issue context, reproducible evidence, and review gates. It is the recommended mode for bug fixes, feature changes, regressions, CI failures, and maintainer-driven work.
+
+### Autonomous Work Mode
+
+For simple tasks that do not need the full ForgeKit contract, the base orchestration layer can still run direct autonomous work. This is useful for small local edits, quick exploration, and one-off maintenance.
+
+### Planning Mode
+
+For multi-step or ambiguous work, use a planning pass before implementation. ForgeKit formalizes that plan into change artifacts when `forgekit.enabled` is active.
+
+---
+
+## Model Routing
+
+ForgeKit does not require users to pick a model for every stage. The runtime routes work by role and category:
+
+- `quick` for small edits and inexpensive checks.
+- `deep` for complex implementation and debugging.
+- `ultrabrain` for difficult architecture or root-cause reasoning.
+- `visual-engineering` for UI, screenshots, and design-heavy work.
+- `writing` for docs, changelogs, and prose.
+
+You can still override agents, categories, models, fallback chains, and permissions in the configuration reference.
+
+---
+
+## Why ForgeKit Exists
+
+Single-agent coding often fails at the handoff boundaries: unclear issue intake, missing repro steps, undocumented assumptions, partial verification, and review that cannot tell what was actually proven.
+
+ForgeKit addresses those gaps with:
+
+- **Issue-to-task handoff.** IssueScout turns unresolved issues into concrete subtasks and routing notes.
+- **File-backed contracts.** Specs, plans, patches, regression evidence, and review reports live in predictable paths.
+- **Guarded patch building.** PatchBuilder works under restrictive defaults and confirmed plans.
+- **Verification evidence.** Verifier records what ran, what passed or failed, and why it covers the change.
+- **Review before archive.** Reviewer checks implementation quality and evidence before final archive.
+- **Compatibility underneath.** Existing runtime primitives remain available, but ForgeKit is the user-facing workflow vocabulary.
 
 ---
 
 ## What's Next
 
-- **[Installation Guide](./installation.md)** — Complete setup instructions, provider authentication, and troubleshooting
-- **[Orchestration Guide](./orchestration.md)** — Deep dive into agent collaboration, planning with Prometheus, and execution with Atlas
-- **[Agent-Model Matching Guide](./agent-model-matching.md)** — Which models work best for each agent and how to customize
-- **[Team Mode Guide](./team-mode.md)** — Parallel multi-agent coordination (OFF by default); 12 `team_*` tools, shared mailbox, shared task list, optional tmux layout
-- **[Configuration Reference](../reference/configuration.md)** — Full config options with examples
-- **[Features Reference](../reference/features.md)** — Complete feature documentation
-- **[Manifesto](../manifesto.md)** — Philosophy behind the project
-
----
-
-**Ready to start?** Type `ultrawork` and see what a coordinated AI team can do.
+- **[ForgeKit Workflow Guide](./forgekit.md)** - Commands, roles, artifact paths, and lifecycle details
+- **[Installation Guide](./installation.md)** - Setup instructions, provider authentication, and troubleshooting
+- **[Configuration Reference](../reference/configuration.md)** - Full config options with examples
+- **[Features Reference](../reference/features.md)** - ForgeKit feature surface and runtime capabilities
+- **[Agent-Model Matching Guide](./agent-model-matching.md)** - Model routing and customization details
+- **[Team Mode Guide](./team-mode.md)** - Compatibility reference for lower-level parallel coordination

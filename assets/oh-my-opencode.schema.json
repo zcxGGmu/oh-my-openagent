@@ -29,6 +29,104 @@
         "minLength": 1
       }
     },
+    "agent4": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "commands": {
+          "default": true,
+          "type": "boolean"
+        },
+        "skills": {
+          "default": true,
+          "type": "boolean"
+        },
+        "bootstrap": {
+          "default": true,
+          "type": "boolean"
+        },
+        "strict_contracts": {
+          "default": true,
+          "type": "boolean"
+        },
+        "disable_conflicting_autonomy_hooks": {
+          "default": true,
+          "type": "boolean"
+        },
+        "root": {
+          "default": ".yuan-sheng",
+          "type": "string",
+          "minLength": 1
+        },
+        "review_required": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "commands",
+        "skills",
+        "bootstrap",
+        "strict_contracts",
+        "disable_conflicting_autonomy_hooks",
+        "root",
+        "review_required"
+      ],
+      "additionalProperties": false
+    },
+    "forgekit": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "commands": {
+          "default": true,
+          "type": "boolean"
+        },
+        "skills": {
+          "default": true,
+          "type": "boolean"
+        },
+        "bootstrap": {
+          "default": true,
+          "type": "boolean"
+        },
+        "strict_contracts": {
+          "default": true,
+          "type": "boolean"
+        },
+        "disable_conflicting_autonomy_hooks": {
+          "default": true,
+          "type": "boolean"
+        },
+        "root": {
+          "default": ".yuan-sheng",
+          "type": "string",
+          "minLength": 1
+        },
+        "review_required": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "enabled",
+        "commands",
+        "skills",
+        "bootstrap",
+        "strict_contracts",
+        "disable_conflicting_autonomy_hooks",
+        "root",
+        "review_required"
+      ],
+      "additionalProperties": false
+    },
     "disabled_mcps": {
       "type": "array",
       "items": {
@@ -6915,6 +7013,8 @@
     }
   },
   "required": [
+    "agent4",
+    "forgekit",
     "git_master"
   ],
   "additionalProperties": false

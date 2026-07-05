@@ -1,9 +1,20 @@
 import { describe, it, expect } from "bun:test"
 
 import { createMessagesTransformHandler } from "./messages-transform"
+import {
+  FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID,
+  FORGEKIT_PATCH_AGENT_ID,
+} from "../features/forgekit-workflow/resources"
+import { FORGEKIT_WORKFLOW_BOOTSTRAP_MARKER } from "../features/forgekit-workflow/runtime/bootstrap"
+import {
+  FORGEKIT_ARTIFACT_ROOT_DEFAULT,
+  FORGEKIT_CHANGE_STATE_FILE,
+  FORGEKIT_COMPATIBILITY_STATE_STORAGE_FORMAT,
+} from "../features/forgekit-workflow/protocol"
 import { createToolPairValidatorHook } from "../hooks/tool-pair-validator/hook"
 import { OMO_INTERNAL_INITIATOR_MARKER } from "../shared/internal-initiator-marker"
 import type { CreatedHooks } from "../create-hooks"
+import type { OhMyOpenCodeConfig } from "../config"
 
 type TestPart = {
   type: string
@@ -63,12 +74,202 @@ function makeHooks(overrides: {
 async function runHandler(
   hooks: CreatedHooks,
   messages: TestMessage[],
+  pluginConfig?: OhMyOpenCodeConfig,
 ): Promise<void> {
-  const handler = createMessagesTransformHandler({ hooks })
+  const handler = createMessagesTransformHandler({ hooks, pluginConfig })
   await handler({} as never, { messages: messages as never })
 }
 
+function findTextParts(messages: TestMessage[]): string[] {
+  return messages
+    .flatMap((message) => message.parts)
+    .map((part) => part.text)
+    .filter((text): text is string => typeof text === "string")
+}
+
+function makeForgeKitCompatibilityConfig(overrides: Partial<OhMyOpenCodeConfig["agent4"]> = {}): OhMyOpenCodeConfig {
+  return {
+    agent4: {
+      enabled: true,
+      commands: true,
+      skills: true,
+      bootstrap: true,
+      strict_contracts: true,
+      disable_conflicting_autonomy_hooks: true,
+      root: ".yuan-sheng",
+      review_required: true,
+      ...overrides,
+    },
+  } as OhMyOpenCodeConfig
+}
+
+function makeForgeKitConfig(overrides: Partial<OhMyOpenCodeConfig["forgekit"]> = {}): OhMyOpenCodeConfig {
+  return {
+    forgekit: {
+      enabled: true,
+      commands: true,
+      skills: true,
+      bootstrap: true,
+      strict_contracts: true,
+      disable_conflicting_autonomy_hooks: true,
+      root: ".yuan-sheng",
+      review_required: true,
+      ...overrides,
+    },
+  } as OhMyOpenCodeConfig
+}
+
 describe("createMessagesTransformHandler", () => {
+  it("#given ForgeKit config is absent #when a compatibility patch session is transformed #then bootstrap is not injected", async () => {
+    //#given
+    const messages: TestMessage[] = [
+      {
+        info: {
+          id: "msg_user_forgekit_compat_default_off",
+          role: "user",
+          sessionID: "ses_forgekit_compat_default_off",
+          agent: FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID,
+        },
+        parts: [{ type: "text", text: "continue ForgeKit compatibility patch work" }],
+      },
+    ]
+
+    //#when
+    await runHandler(makeHooks({}), messages)
+
+    //#then
+    expect(findTextParts(messages).join("\n")).not.toContain(FORGEKIT_WORKFLOW_BOOTSTRAP_MARKER)
+  })
+
+  it("#given compatibility bootstrap is enabled #when a ForgeKit compatibility patch session is transformed #then bootstrap is injected once", async () => {
+    //#given
+    const messages: TestMessage[] = [
+      {
+        info: {
+          id: "msg_user_forgekit_compat_bootstrap",
+          role: "user",
+          sessionID: "ses_forgekit_compat_bootstrap",
+          agent: FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID,
+          model: { providerID: "openai", modelID: "gpt-5.4" },
+          system: "system-prompt",
+          tools: { read: true },
+        },
+        parts: [{ type: "text", text: "continue ForgeKit compatibility patch work" }],
+      },
+    ]
+
+    //#when
+    await runHandler(makeHooks({}), messages, makeForgeKitCompatibilityConfig())
+
+    //#then
+    expect(messages).toHaveLength(2)
+    expect(messages.at(0)?.info).toMatchObject({
+      role: "user",
+      sessionID: "ses_forgekit_compat_bootstrap",
+      agent: FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID,
+      model: { providerID: "openai", modelID: "gpt-5.4" },
+      system: "system-prompt",
+      tools: { read: true },
+    })
+    expect(messages.at(0)?.parts[0]).toMatchObject({
+      type: "text",
+      synthetic: true,
+    })
+    const bootstrapText = messages.at(0)?.parts[0]?.text ?? ""
+    expect(bootstrapText).toContain(FORGEKIT_WORKFLOW_BOOTSTRAP_MARKER)
+    expect(bootstrapText).toContain("RootCauseBlueprint -> PatchPlan -> PatchCandidate -> PatchRegressionResult -> VerifiedPatchPackage")
+    expect(bootstrapText).toContain(`${FORGEKIT_ARTIFACT_ROOT_DEFAULT}/<change-name>/`)
+    expect(bootstrapText).toContain(FORGEKIT_CHANGE_STATE_FILE)
+  })
+
+  it("#given ForgeKit bootstrap is enabled #when a ForgeKit patch-builder session is transformed #then bootstrap is injected once", async () => {
+    //#given
+    const messages: TestMessage[] = [
+      {
+        info: {
+          id: "msg_user_forgekit_bootstrap",
+          role: "user",
+          sessionID: "ses_forgekit_bootstrap",
+          agent: FORGEKIT_PATCH_AGENT_ID,
+          model: { providerID: "openai", modelID: "gpt-5.4" },
+        },
+        parts: [{ type: "text", text: "continue ForgeKit patch work" }],
+      },
+    ]
+
+    //#when
+    await runHandler(makeHooks({}), messages, makeForgeKitConfig())
+
+    //#then
+    expect(messages).toHaveLength(2)
+    expect(messages.at(0)?.info).toMatchObject({
+      role: "user",
+      sessionID: "ses_forgekit_bootstrap",
+      agent: FORGEKIT_PATCH_AGENT_ID,
+      model: { providerID: "openai", modelID: "gpt-5.4" },
+    })
+    const bootstrapText = messages.at(0)?.parts[0]?.text ?? ""
+    expect(bootstrapText).toContain(FORGEKIT_WORKFLOW_BOOTSTRAP_MARKER)
+    expect(bootstrapText).toContain("ForgeKit operational contract")
+    expect(bootstrapText).toContain("ForgeKit change-state file")
+    expect(bootstrapText).toContain("RootCauseBlueprint -> PatchPlan -> PatchCandidate -> PatchRegressionResult -> VerifiedPatchPackage")
+    expect(bootstrapText).toContain(`${FORGEKIT_ARTIFACT_ROOT_DEFAULT}/<change-name>/`)
+    expect(bootstrapText).toContain(FORGEKIT_CHANGE_STATE_FILE)
+    expect(bootstrapText).toContain(FORGEKIT_COMPATIBILITY_STATE_STORAGE_FORMAT)
+    expect(bootstrapText).not.toContain("Agent4 operational contract")
+    expect(bootstrapText).not.toContain("Comet state")
+  })
+
+  it("#given compatibility bootstrap is disabled #when a ForgeKit compatibility patch session is transformed #then bootstrap is not injected", async () => {
+    //#given
+    const messages: TestMessage[] = [
+      {
+        info: {
+          id: "msg_user_forgekit_compat_bootstrap_disabled",
+          role: "user",
+          sessionID: "ses_forgekit_compat_bootstrap_disabled",
+          agent: FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID,
+        },
+        parts: [{ type: "text", text: "continue ForgeKit compatibility patch work" }],
+      },
+    ]
+
+    //#when
+    await runHandler(makeHooks({}), messages, makeForgeKitCompatibilityConfig({ bootstrap: false }))
+
+    //#then
+    expect(findTextParts(messages).join("\n")).not.toContain(FORGEKIT_WORKFLOW_BOOTSTRAP_MARKER)
+  })
+
+  it("#given ForgeKit bootstrap already ran for a compatibility session #when transform runs again #then bootstrap is not duplicated", async () => {
+    //#given
+    const messages: TestMessage[] = [
+      {
+        info: {
+          id: "msg_user_forgekit_compat_dedupe",
+          role: "user",
+          sessionID: "ses_forgekit_compat_dedupe",
+          agent: FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID,
+        },
+        parts: [{ type: "text", text: "continue ForgeKit compatibility patch work" }],
+      },
+    ]
+    const handler = createMessagesTransformHandler({
+      hooks: makeHooks({}),
+      pluginConfig: makeForgeKitCompatibilityConfig(),
+    })
+
+    //#when
+    await handler({} as never, { messages: messages as never })
+    await handler({} as never, { messages: messages as never })
+
+    //#then
+    const bootstrapCount = findTextParts(messages)
+      .filter((text) => text.includes(FORGEKIT_WORKFLOW_BOOTSTRAP_MARKER))
+      .length
+    expect(bootstrapCount).toBe(1)
+  })
+
   it("runs all hooks in order when none throw", async () => {
     //#given
     const callOrder: string[] = []

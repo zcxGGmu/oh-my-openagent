@@ -1,6 +1,7 @@
 import type { OhMyOpenCodeConfig } from "../config"
 
 import { updateSessionAgent } from "../features/claude-code-session-state"
+import { shouldSuppressForgeKitWorkflowChatHook } from "../features/forgekit-workflow/runtime/hook-policy"
 import { isSyntheticOrInternalOnlyTextParts, log } from "../shared"
 import { applyUltraworkModelOverrideOnMessage } from "./ultrawork-model-override"
 import type { PluginContext } from "./types"
@@ -49,20 +50,32 @@ async function runChatMessageHooks(args: {
   readonly input: ChatMessageInput
   readonly output: ChatMessageHandlerOutput
   readonly hooks: ChatMessageHooks
+  readonly pluginConfig: OhMyOpenCodeConfig
   readonly runtimeFallbackEnabled: boolean
 }): Promise<void> {
-  const { input, output, hooks, runtimeFallbackEnabled } = args
+  const { input, output, hooks, pluginConfig, runtimeFallbackEnabled } = args
+  const shouldSkip = (hookName: string): boolean =>
+    shouldSuppressForgeKitWorkflowChatHook({
+      pluginConfig,
+      agentName: input.agent,
+      hookName,
+    })
+
   if (!runtimeFallbackEnabled) {
     await hooks.modelFallback?.["chat.message"]?.(input, output)
   }
   recordSessionModel(input, output)
   await hooks.stopContinuationGuard?.["chat.message"]?.(input)
-  await hooks.backgroundNotificationHook?.["chat.message"]?.(input, output)
+  if (!shouldSkip("backgroundNotificationHook")) {
+    await hooks.backgroundNotificationHook?.["chat.message"]?.(input, output)
+  }
   await hooks.runtimeFallback?.["chat.message"]?.(input, output)
   await hooks.keywordDetector?.["chat.message"]?.(input, output)
   await hooks.thinkMode?.["chat.message"]?.(input, output)
   await hooks.claudeCodeHooks?.["chat.message"]?.(input, output)
-  await hooks.autoSlashCommand?.["chat.message"]?.(input, output)
+  if (!shouldSkip("autoSlashCommand")) {
+    await hooks.autoSlashCommand?.["chat.message"]?.(input, output)
+  }
   await hooks.noSisyphusGpt?.["chat.message"]?.(input, output)
   await hooks.noHephaestusNonGpt?.["chat.message"]?.(input, output)
   await hooks.hephaestusAgentsMdInjector?.["chat.message"]?.(input, output)
@@ -114,6 +127,7 @@ export function createChatMessageHandler(args: {
       input,
       output,
       hooks,
+      pluginConfig,
       runtimeFallbackEnabled,
     })
     await runStartWorkHookIfApplicable(hooks, input, output)

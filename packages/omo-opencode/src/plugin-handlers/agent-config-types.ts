@@ -21,6 +21,7 @@ export type AgentSources = {
   opencodeGlobalAgents: AgentSourceMap;
   opencodeProjectAgents: AgentSourceMap;
   pluginAgents: AgentSourceMap;
+  forgeKitWorkflowAgents: AgentSourceMap;
   agentDefinitionAgents: AgentSourceMap;
   opencodeConfigAgents: AgentSourceMap;
   configAgent: AgentConfigRecord | undefined;

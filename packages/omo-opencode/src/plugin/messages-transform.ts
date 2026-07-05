@@ -3,7 +3,12 @@ import type { Message, Part } from "@opencode-ai/sdk"
 
 import { log } from "../shared/logger"
 import { normalizeModelID } from "../shared/model-normalization"
+import {
+  createForgeKitWorkflowBootstrapState,
+  injectForgeKitWorkflowBootstrap,
+} from "../features/forgekit-workflow/runtime/bootstrap"
 import type { CreatedHooks } from "../create-hooks"
+import type { OhMyOpenCodeConfig } from "../config"
 
 const ASSISTANT_PREFILL_RECOVERY_TEXT = "[internal] Continue from the previous assistant state."
 const ASSISTANT_PREFILL_UNSUPPORTED_PROVIDERS = new Set([
@@ -236,8 +241,17 @@ async function runMessagesTransformHookSafely<I, O>(
 
 export function createMessagesTransformHandler(args: {
   hooks: MessagesTransformHooks
+  pluginConfig?: OhMyOpenCodeConfig
 }): (input: Record<string, never>, output: MessagesTransformOutput) => Promise<void> {
+  const forgeKitWorkflowBootstrapState = createForgeKitWorkflowBootstrapState()
+
   return async (input, output): Promise<void> => {
+    injectForgeKitWorkflowBootstrap({
+      pluginConfig: args.pluginConfig,
+      state: forgeKitWorkflowBootstrapState,
+      output,
+    })
+
     for (const hook of MESSAGES_TRANSFORM_HOOKS) {
       await runMessagesTransformHookSafely(
         hook.name,

@@ -13,11 +13,12 @@ Complete reference for Oh My OpenCode plugin configuration. During the rename tr
   - [Agents](#agents)
   - [Categories](#categories)
   - [Model Resolution](#model-resolution)
-- [Task System](#task-system)
+- [Compatibility Runtime](#compatibility-runtime)
   - [Background Tasks](#background-tasks)
-  - [Sisyphus Agent](#sisyphus-agent)
-  - [Sisyphus Tasks](#sisyphus-tasks)
+  - [Legacy Orchestration Agent](#legacy-orchestration-agent)
+  - [Legacy Task Store](#legacy-task-store)
 - [Features](#features)
+  - [ForgeKit](#forgekit)
   - [Skills](#skills)
   - [Hooks](#hooks)
   - [Commands](#commands)
@@ -77,10 +78,9 @@ Here's a practical starting configuration:
   "$schema": "https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/assets/oh-my-opencode.schema.json",
 
   "agents": {
-    // Main orchestrator: Claude Opus or Kimi K2.6 work best
+    // Maintainer runtime: Claude Opus or Kimi K2.6 work best
     "sisyphus": {
       "model": "kimi-for-coding/k2p5",
-      "ultrawork": { "model": "anthropic/claude-opus-4-7", "variant": "max" },
     },
 
     // Research agents: cheap fast models are fine
@@ -90,7 +90,7 @@ Here's a practical starting configuration:
     // Architecture consultation: GPT-5.5 or Claude Opus
     "oracle": { "model": "openai/gpt-5.5", "variant": "high" },
 
-    // Prometheus inherits sisyphus model; just add prompt guidance
+    // Spec planning runtime: add prompt guidance if needed
     "prometheus": {
       "prompt_append": "Leverage deep & quick agents heavily, always in parallel.",
     },
@@ -148,7 +148,7 @@ Here's a practical starting configuration:
 
 ### Agents
 
-Override built-in agent settings. Available agents: `sisyphus`, `hephaestus`, `prometheus`, `oracle`, `librarian`, `explore`, `multimodal-looker`, `metis`, `momus`, `atlas`, `sisyphus-junior`.
+Override built-in agent settings. ForgeKit users usually configure roles and categories first; these lower-level agent IDs remain available for compatibility and advanced tuning: `sisyphus`, `hephaestus`, `prometheus`, `oracle`, `librarian`, `explore`, `multimodal-looker`, `metis`, `momus`, `atlas`, `sisyphus-junior`.
 
 ```json
 {
@@ -161,7 +161,7 @@ Override built-in agent settings. Available agents: `sisyphus`, `hephaestus`, `p
 
 Disable agents entirely: `{ "disabled_agents": ["oracle", "multimodal-looker"] }`
 
-Agent tab cycling defaults to Sisyphus, Hephaestus, Prometheus, Atlas. Override known agent ordering with `agent_order`; omitted core agents keep their default relative order. Unknown or duplicate names are ignored and reported with a config toast.
+Agent tab cycling has a stable compatibility order for the lower-level runtime. Override known agent ordering with `agent_order`; omitted core agents keep their default relative order. Unknown or duplicate names are ignored and reported with a config toast.
 
 ```json
 {
@@ -192,7 +192,7 @@ Agent tab cycling defaults to Sisyphus, Hephaestus, Prometheus, Atlas. Override 
 | `textVerbosity`   | string        | Text verbosity: `low`, `medium`, `high`                |
 | `providerOptions` | object        | Provider-specific options                              |
 
-Prometheus is the exception for prompt replacement: its mandatory planner prompt always remains active so it can load `shared/ulw-plan` first. For `agents.prometheus`, both `prompt` and `prompt_append` are appended to the mandatory base prompt instead of replacing it.
+The compatibility planning agent is the exception for prompt replacement: its mandatory planner prompt always remains active so it can load `shared/ulw-plan` first. For `agents.prometheus`, both `prompt` and `prompt_append` are appended to the mandatory base prompt instead of replacing it.
 
 #### Anthropic Extended Thinking
 
@@ -425,9 +425,9 @@ Control parallel agent execution and concurrency limits.
 
 Priority: `modelConcurrency` > `providerConcurrency` > `defaultConcurrency`
 
-### Sisyphus Agent
+### Legacy Orchestration Agent
 
-Configure the main orchestration system.
+Configure the lower-level orchestration system used by the compatibility runtime. ForgeKit users should normally start with `forgekit.enabled`; this section exists for advanced tuning and migration.
 
 ```json
 {
@@ -442,14 +442,14 @@ Configure the main orchestration system.
 
 | Option                    | Default | Description                                                     |
 | ------------------------- | ------- | --------------------------------------------------------------- |
-| `disabled`                | `false` | Disable all Sisyphus orchestration, restore original build/plan |
+| `disabled`                | `false` | Disable the compatibility orchestration layer and restore original build/plan |
 | `default_builder_enabled` | `false` | Enable OpenCode-Builder agent (off by default)                  |
-| `planner_enabled`         | `true`  | Enable Prometheus (Planner) agent                               |
+| `planner_enabled`         | `true`  | Enable the compatibility planner agent                          |
 | `replace_plan`            | `true`  | Demote default plan agent to subagent mode                      |
 
-Sisyphus agents can also be customized under `agents` using their names: `Sisyphus`, `OpenCode-Builder`, `Prometheus (Planner)`, `Metis (Plan Consultant)`.
+Compatibility agents can also be customized under `agents` using their internal names.
 
-### Sisyphus Tasks
+### Legacy Task Store
 
 File-based task persistence with dependency tracking, used for cross-session task management. The task system is controlled by `experimental.task_system` (defaults to `true` since v3.14). When enabled, `TodoWrite`/`TodoRead` are intercepted and replaced with the Task tools (`task_create`, `task_get`, `task_list`, `task_update`).
 
@@ -483,6 +483,42 @@ To disable the task system entirely, set `experimental.task_system` to `false`:
 ---
 
 ## Features
+
+### ForgeKit
+
+ForgeKit is an opt-in structured development workflow for open-source issue triage, spec planning, patch production, verification, review, and archive. It is disabled by default and does not affect existing sessions unless explicitly enabled.
+
+```jsonc
+{
+  "forgekit": {
+    "enabled": false,
+    "commands": true,
+    "skills": true,
+    "bootstrap": true,
+    "strict_contracts": true,
+    "disable_conflicting_autonomy_hooks": true,
+    "root": ".yuan-sheng",
+    "review_required": true
+  }
+}
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `enabled` | boolean | `false` | Registers ForgeKit commands, skills, and guarded patch agents when true. |
+| `commands` | boolean | `true` | Registers `/forgekit`, `/issue-scout`, `/spec-plan`, `/patch-build`, `/patch-verify`, `/patch-review`, `/change-archive`, `/hotfix`, and `/tweak` when ForgeKit is enabled. |
+| `skills` | boolean | `true` | Registers bundled workflow, OpenSpec, patch-contract, and verification skills when ForgeKit is enabled. |
+| `bootstrap` | boolean | `true` | Injects the ForgeKit operating contract into patch-builder sessions once per session. |
+| `strict_contracts` | boolean | `true` | Keeps schema, ID, path, and safety-contract validation enabled for ForgeKit surfaces that use it. |
+| `disable_conflicting_autonomy_hooks` | boolean | `true` | Suppresses selected ordinary autonomy hooks in ForgeKit patch sessions while preserving safety hooks. |
+| `root` | string | `.yuan-sheng` | Root directory for ForgeKit machine artifacts. |
+| `review_required` | boolean | `true` | Documents the default expectation that independent review is required before archive. |
+
+The visible ForgeKit patch agent is `forgekit-patch-builder`. Its permissions are guarded and cannot be weakened by broad scalar permission overrides.
+
+Legacy `agent4.enabled` still works during the migration, but new configs should prefer `forgekit.enabled`.
+
+See the [ForgeKit Workflow Guide](../guide/forgekit.md) and [ForgeKit Troubleshooting](../troubleshooting/forgekit.md) for command usage, artifact paths, and common setup issues.
 
 ### Skills
 
@@ -541,7 +577,7 @@ Guard hooks such as `team-tool-gating`, `write-existing-file-guard`, `bash-file-
 **Notes:**
 
 - `directory-agents-injector` - auto-disabled on OpenCode 1.1.37+ (native AGENTS.md support)
-- `no-sisyphus-gpt` - **do not disable**. It blocks incompatible GPT models for Sisyphus while allowing the dedicated GPT-5.4 and GPT-5.5 prompt paths.
+- `no-sisyphus-gpt` - **do not disable**. It blocks incompatible GPT models for the compatibility maintainer runtime while allowing the dedicated GPT-5.4 and GPT-5.5 prompt paths.
 - `startup-toast` is a sub-feature of `auto-update-checker`. Disable just the toast by adding `startup-toast` to `disabled_hooks`.
 
 ### Commands
@@ -552,7 +588,9 @@ Disable built-in commands via `disabled_commands`:
 { "disabled_commands": ["init-deep", "start-work"] }
 ```
 
-Available commands: `init-deep`, `ralph-loop`, `ulw-loop`, `cancel-ralph`, `refactor`, `start-work`, `stop-continuation`, `handoff`
+Available base commands: `init-deep`, `ralph-loop`, `ulw-loop`, `cancel-ralph`, `refactor`, `start-work`, `stop-continuation`, `handoff`
+
+When `forgekit.enabled=true`, ForgeKit commands are registered separately: `/forgekit`, `/issue-scout`, `/spec-plan`, `/patch-build`, `/patch-verify`, `/patch-review`, `/change-archive`, `/hotfix`, and `/tweak`.
 
 ### Browser Automation
 
@@ -988,7 +1026,7 @@ When enabled, OmO registers the hash-anchored `edit` tool and activates the `has
 | `truncate_all_tool_outputs`              | `false`    | Truncate all tool outputs (not just whitelisted)                                     |
 | `aggressive_truncation`                  | `false`    | Aggressively truncate when token limit exceeded                                      |
 | `disable_omo_env`                        | `false`    | Disable auto-injected `<omo-env>` block (date/time/locale). Improves cache hit rate. |
-| `task_system`                            | `false`    | Enable Sisyphus task system                                                          |
+| `task_system`                            | `false`    | Enable the compatibility task system                                                 |
 | `dynamic_context_pruning.enabled`        | `false`    | Auto-prune old tool outputs to manage context window                                 |
 | `dynamic_context_pruning.notification`   | `detailed` | Pruning notifications: `off` / `minimal` / `detailed`                                |
 | `turn_protection.turns`                  | `3`        | Recent turns protected from pruning (1–10)                                           |

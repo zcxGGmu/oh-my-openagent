@@ -7,6 +7,15 @@ import { REFACTOR_TEMPLATE } from "./templates/refactor"
 import { REMOVE_AI_SLOPS_TEMPLATE } from "./templates/remove-ai-slops"
 import type { BuiltinCommandName } from "./types"
 import { _resetForTesting, registerAgentName } from "../claude-code-session-state"
+import {
+  FORGEKIT_COMMAND_ALIASES,
+  FORGEKIT_COMPATIBILITY_COMMAND_NAMES,
+  FORGEKIT_COMPATIBILITY_COMMAND_TARGETS,
+  FORGEKIT_COMPATIBILITY_LIFECYCLE_COMMAND_NAMES,
+  FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID,
+  FORGEKIT_PATCH_AGENT_ID,
+  FORGEKIT_TRIAGE_COMMAND_NAMES,
+} from "../forgekit-workflow/resources"
 
 beforeEach(() => {
   _resetForTesting()
@@ -196,5 +205,74 @@ describe("loadBuiltinCommands - team mode gating for refactor", () => {
     //#when / #then
     expect(commands.refactor.template).toContain("refactor-squad")
     expect(commands.refactor.template).toContain("Team Mode Protocol")
+  })
+})
+
+describe("loadBuiltinCommands - ForgeKit compatibility command gating", () => {
+  test("should exclude compatibility commands by default", () => {
+    //#given - compatibility command mode is not enabled
+
+    //#when
+    const commands = loadBuiltinCommands()
+
+    //#then
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patch]).toBeUndefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_LIFECYCLE_COMMAND_NAMES[0]]).toBeUndefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_NAMES[1]]).toBeUndefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_NAMES[2]]).toBeUndefined()
+  })
+
+  test("should include legacy lifecycle commands when the compatibility flag is enabled", () => {
+    //#given - compatibility command mode enabled
+
+    //#when
+    const commands = loadBuiltinCommands(undefined, { forgeKitCompatibilityCommandsEnabled: true })
+
+    //#then
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patch]).toMatchObject({
+      name: FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patch,
+      agent: FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID,
+    })
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patch].template).toContain("RootCauseBlueprint")
+    expect(commands[FORGEKIT_COMPATIBILITY_LIFECYCLE_COMMAND_NAMES[0]]).toBeDefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patchBuild]).toBeDefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patchVerify]).toBeDefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patchReview]).toBeDefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.changeArchive]).toBeDefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_NAMES[1]]).toBeDefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_NAMES[2]]).toBeDefined()
+  })
+
+  test("should include ForgeKit workflow aliases when ForgeKit mode is enabled", () => {
+    //#given - ForgeKit mode enabled
+
+    //#when
+    const commands = loadBuiltinCommands(undefined, { forgeKitWorkflowCommandsEnabled: true })
+
+    //#then
+    expect(commands.forgekit).toMatchObject({
+      name: "forgekit",
+      agent: FORGEKIT_PATCH_AGENT_ID,
+    })
+    expect(commands.forgekit.description).toContain("ForgeKit")
+    expect(commands.forgekit.template).toContain("RootCauseBlueprint")
+    expect(commands[FORGEKIT_TRIAGE_COMMAND_NAMES[0]]).toMatchObject({
+      name: FORGEKIT_TRIAGE_COMMAND_NAMES[0],
+    })
+    expect(commands[FORGEKIT_TRIAGE_COMMAND_NAMES[0]].agent).toBeUndefined()
+    expect(commands[FORGEKIT_TRIAGE_COMMAND_NAMES[0]].template).toContain("issue_source_load")
+    expect(commands[FORGEKIT_TRIAGE_COMMAND_NAMES[0]].template).toContain("issue_scout_run")
+    expect(commands[FORGEKIT_TRIAGE_COMMAND_NAMES[0]].template).toContain(".forgekit/work/manifest.json")
+    expect(commands["spec-plan"]).toBeDefined()
+    expect(commands["patch-build"]).toBeDefined()
+    expect(commands["patch-verify"]).toBeDefined()
+    expect(commands["patch-review"]).toBeDefined()
+    expect(commands["change-archive"]).toBeDefined()
+    expect(commands.hotfix).toBeDefined()
+    expect(commands.tweak).toBeDefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patch]).toBeUndefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_LIFECYCLE_COMMAND_NAMES[0]]).toBeUndefined()
+    expect(commands[FORGEKIT_COMMAND_ALIASES["patch-build"]]).toBeUndefined()
+    expect(commands[FORGEKIT_COMPATIBILITY_COMMAND_NAMES[1]]).toBeUndefined()
   })
 })

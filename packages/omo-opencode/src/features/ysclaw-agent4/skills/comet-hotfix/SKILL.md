@@ -1,0 +1,158 @@
+---
+name: comet-hotfix
+description: "Comet 预设路径：Bug fix / 热修复。跳过 brainstorming，直接 open → build → verify → archive。适用于行为修复、不涉及新 capability 设计的场景。"
+---
+
+# Comet 预设路径：Hotfix
+
+快速 bug fix 工作流：open → build → verify → archive。跳过 brainstorming 和完整 plan，适用于行为修复、不涉及新 capability 设计的场景。
+
+**适用条件**（必须全部满足）：
+1. 修复已有功能的 bug，不新增 capability
+2. 不涉及接口变更或架构调整
+3. 改动范围可预估（通常 ≤ 2 个文件）
+
+**不适用**：如修复过程发现需要架构调整，应升级为完整 `/comet` 流程。
+
+---
+
+## 流程（preset workflow，4 阶段）
+
+执行链路：open → build → verify → archive。Hotfix 为每个阶段提供默认决策：精简开启、直接构建、按规模验证、验证通过后归档。
+
+开始前先定位 Comet 脚本：
+
+```bash
+COMET_SEARCH_ROOTS=("." "$HOME/.claude/skills" "$HOME/.codex/skills" "$HOME/.cursor/skills")
+COMET_STATE="${COMET_STATE:-$(find "${COMET_SEARCH_ROOTS[@]}" -path '*/comet/scripts/comet-state.sh' -type f -print -quit 2>/dev/null)}"
+COMET_GUARD="${COMET_GUARD:-$(find "${COMET_SEARCH_ROOTS[@]}" -path '*/comet/scripts/comet-guard.sh' -type f -print -quit 2>/dev/null)}"
+COMET_ARCHIVE="${COMET_ARCHIVE:-$(find "${COMET_SEARCH_ROOTS[@]}" -path '*/comet/scripts/comet-archive.sh' -type f -print -quit 2>/dev/null)}"
+```
+
+### 1. 快速开启（preset open）
+
+复用 Comet open 能力创建 change，但使用 hotfix 默认值：不执行 `openspec-explore` 长探索，直接进入精简 change 创建。
+
+**立即执行：** 使用 Skill 工具加载 `openspec-new-change` 技能。禁止跳过此步骤。
+
+技能加载后，按其指引创建精简版产物：
+  - `proposal.md` — 问题描述 + 根因分析 + 修复目标（无需方案对比）
+  - `design.md` — 修复方案（1 个即可，无需多方案对比）
+  - `tasks.md` — 修复任务清单
+- **无需 delta spec**（除非修复改变了已有 spec 的验收场景）
+
+初始化 Comet 状态文件：
+
+```bash
+bash "$COMET_STATE" init <name> hotfix
+```
+
+初始化后验证状态：
+
+```bash
+bash "$COMET_STATE" check <name> open
+```
+
+阶段守卫完成 open → build 过渡：
+
+```bash
+bash "$COMET_GUARD" <change-name> open --apply
+```
+
+### 2. 直接构建（preset build）
+
+使用 hotfix 默认值：`build_mode: direct`。跳过 `brainstorming` 和 `writing-plans`（除非任务 > 3 个；若超过 3 个任务，转入 `/comet-build` 的计划与执行方式选择）。
+
+`direct` 只表示跳过完整设计/计划技能，不表示绕过 Agent4 产物链。修改代码前仍必须基于 `RootCauseBlueprint` 或 hotfix proposal 生成精简 `PatchPlan`；修改完成后仍必须捕获真实 `git diff` 并生成 `PatchCandidate`。
+
+继续或开始修改前，按 `comet/reference/dirty-worktree.md` 协议处理未提交改动。若归因后发现修复范围超出 hotfix，按本文件“升级条件”处理。
+
+**立即执行：** 按 tasks.md 逐个执行任务：
+
+1. 将 Agent3 蓝图或 hotfix proposal 归一化为 `.yuan-sheng/<name>/agent3/root-cause-blueprint.json`。先运行 `bash "$COMET_STATE" canonicalize-blueprint <name> [source-path]`；该命令会在 schema 校验通过后优先使用已有 canonical 蓝图，其次使用显式来源，最后读取并移动消费 `.yuan-sheng/inbox/root-cause-blueprint.json`，并把 `.comet.yaml root_cause_blueprint` 记录为 canonical 路径。然后调用或约束 `/ysclaw-patch-plan` 生成精简 `PatchPlan`，保存到 `.yuan-sheng/<name>/agent4/patch-plan.json`
+2. 读取 `openspec/changes/<name>/tasks.md`，获取未完成任务列表
+3. 对每个未完成任务：
+   - 根据任务描述修改代码
+   - 运行项目格式化命令（如 `mvn spotless:apply`、`npm run format` 等）
+   - 运行相关测试确认通过
+   - 将 tasks.md 中对应 `- [ ]` 勾选为 `- [x]`
+   - 提交代码，commit message 格式：`fix: <简述修复>`
+4. 全部任务完成后，显式运行项目相关测试和构建命令
+5. 捕获 `git diff` 到 `.yuan-sheng/<name>/agent4/patch.diff`，并生成 `PatchCandidate` 到 `.yuan-sheng/<name>/agent4/patch-candidate.json`
+6. 运行阶段守卫完成 build → verify 过渡：
+
+```bash
+bash "$COMET_GUARD" <change-name> build --apply
+```
+
+状态文件自动更新为 `phase: verify`、`verify_result: pending`，然后进入验证。
+
+**如修复影响已有 spec 验收场景**：
+- 在 `openspec/changes/<name>/specs/<capability>/spec.md` 创建 delta spec
+- 仅包含 `## MODIFIED Requirements` 部分
+
+### 3a. Hotfix 专属检查：根因消除
+
+**在加载 comet-verify 之前执行**，确保修复确实消除了问题根因：
+
+1. 读取 proposal.md 中的 bug 描述和根因
+2. 搜索验证问题代码不再存在
+3. 如根因未消除，返回 Step 2 继续修复
+
+**升级条件**：
+- 根因消除检查发现深层架构问题 → 停止 hotfix，升级为 `/comet`
+- 修复需要额外接口变更 → 停止 hotfix，升级为 `/comet`
+
+### 3b. 验证（preset verify）
+
+根因消除检查通过后，复用 `/comet-verify`，由 comet-verify 的规模评估决定轻量或完整验证。
+
+**立即执行：** 使用 Skill 工具加载 `comet-verify` 技能。禁止跳过此步骤。
+
+无 delta spec 的小范围 hotfix 通常满足轻量验证条件（≤ 3 tasks、≤ 2 files），comet-verify 的规模评估会选择轻量验证路径（5 项快速检查）。若 hotfix 创建了 delta spec，则根据 comet-verify 的规模评估规则进入完整验证路径。
+
+验证通过后，按 `/comet-verify` 的规则将 `.comet.yaml` 的 `verify_result` 记录为 `pass`，归档前不得跳过该状态。
+
+### 4. 归档（preset archive）
+
+复用 `/comet-archive`。归档前必须满足 `.comet.yaml` 中 `verify_result: pass`。
+
+**立即执行：** 使用 Skill 工具加载 `comet-archive` 技能进行归档。禁止跳过此步骤。
+如有 delta spec，按 comet-archive 规则同步到 main spec，并处理关联 Design Doc 与 Plan 的归档标注。
+
+---
+
+## 连续执行模式
+
+<IMPORTANT>
+Hotfix 流程为 **一次性连续执行**。调用 `/comet-hotfix` 后，agent 必须自动走完全部 4 个阶段，中间不停顿等待用户输入（除非遇到升级条件需要用户确认）。
+
+执行顺序：快速开启 → 直接构建 → 验证 → 归档 → 完成
+
+每个阶段完成后立即进入下一阶段，无需用户再次输入。阶段内部仍必须按上文要求调用对应 Comet/OpenSpec/Superpowers skill。
+</IMPORTANT>
+
+---
+
+## 升级条件
+
+满足以下**任一**条件时，停止 hotfix 流程，升级为完整 `/comet`：
+
+| 条件 | 说明 |
+|------|------|
+| 改动涉及 **3+ 文件** | 超出单点修复范围 |
+| 架构变更 | 新模块、新接口、新依赖 |
+| 数据库 schema 变更 | 结构性调整 |
+| 引入新的 public API | 修复产生了新的对外接口 |
+| 修复范围超出单一函数/模块 | 需要多处协调修改 |
+
+升级方式：在当前 change 基础上补充 Design Doc（执行 `/comet-design`），后续正常走完整流程。
+
+---
+
+## 退出条件
+
+- Bug 已修复，测试通过
+- change 已归档
+- 如有 spec 变更，已同步到 main spec
+- **阶段守卫**：build → verify 前运行 `bash "$COMET_GUARD" <change-name> build --apply`，verify → archive 前按 `/comet-verify` 规则运行 `bash "$COMET_GUARD" <change-name> verify --apply`

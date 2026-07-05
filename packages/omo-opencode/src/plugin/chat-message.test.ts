@@ -7,6 +7,10 @@ import { unsafeTestValue } from "../../../../test-support/unsafe-test-value"
 import type { OhMyOpenCodeConfig } from "../config"
 import { readBoulderState } from "../features/boulder-state"
 import { _resetForTesting, getSessionAgent, registerAgentName, setMainSession, subagentSessions, updateSessionAgent } from "../features/claude-code-session-state"
+import {
+  FORGEKIT_COMPATIBILITY_COMMAND_TARGETS,
+  FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID,
+} from "../features/forgekit-workflow/resources"
 import { createAutoSlashCommandHook } from "../hooks/auto-slash-command"
 import { createKeywordDetectorHook } from "../hooks/keyword-detector"
 import { createStartWorkHook } from "../hooks/start-work"
@@ -218,6 +222,85 @@ describe("createChatMessageHandler - first message hook ordering", () => {
 
     // then
     expect(hookCalls).toEqual(["runtimeFallback"])
+  })
+})
+
+describe("createChatMessageHandler - ForgeKit compatibility autonomy gating", () => {
+  test("skips background notification and auto-slash hooks for ForgeKit compatibility sessions while preserving safety hooks", async () => {
+    //#given
+    const calls: string[] = []
+    const args = createMockHandlerArgs({
+      pluginConfig: {
+        agent4: {
+          enabled: true,
+          disable_conflicting_autonomy_hooks: true,
+        },
+      },
+    })
+    args.hooks.stopContinuationGuard = {
+      "chat.message": async () => { calls.push("stopContinuationGuard") },
+      stop: () => {},
+      isStopped: () => false,
+      clear: () => {},
+    }
+    args.hooks.backgroundNotificationHook = {
+      "chat.message": async () => { calls.push("backgroundNotificationHook") },
+    }
+    args.hooks.runtimeFallback = {
+      "chat.message": async () => { calls.push("runtimeFallback") },
+    }
+    args.hooks.keywordDetector = {
+      "chat.message": async () => { calls.push("keywordDetector") },
+    }
+    args.hooks.autoSlashCommand = {
+      "chat.message": async () => { calls.push("autoSlashCommand") },
+    }
+    const handler = createChatMessageHandler(args)
+
+    //#when
+    await handler(createMockInput(FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID), {
+      message: {},
+      parts: [{ type: "text", text: `/${FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patchBuild}` }],
+    })
+
+    //#then
+    expect(calls).toEqual([
+      "stopContinuationGuard",
+      "runtimeFallback",
+      "keywordDetector",
+    ])
+  })
+
+  test("keeps regular chat message hook behavior for non-ForgeKit sessions", async () => {
+    //#given
+    const calls: string[] = []
+    const args = createMockHandlerArgs({
+      pluginConfig: {
+        agent4: {
+          enabled: true,
+          disable_conflicting_autonomy_hooks: true,
+        },
+      },
+    })
+    args.hooks.backgroundNotificationHook = {
+      "chat.message": async () => { calls.push("backgroundNotificationHook") },
+    }
+    args.hooks.autoSlashCommand = {
+      "chat.message": async () => { calls.push("autoSlashCommand") },
+    }
+    const handler = createChatMessageHandler(args)
+
+    //#when
+    await handler(createMockInput("sisyphus"), {
+      message: {},
+      parts: [{ type: "text", text: `/${FORGEKIT_COMPATIBILITY_COMMAND_TARGETS.patchBuild}` }],
+    })
+
+    //#then
+    expect(calls).toEqual([
+      "backgroundNotificationHook",
+      "autoSlashCommand",
+    ])
   })
 })
 

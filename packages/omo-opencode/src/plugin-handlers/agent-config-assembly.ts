@@ -74,6 +74,10 @@ function filterCustomAgentSources(
       protectedBuiltinAgentNames,
     ),
     pluginAgents: filterProtectedAgentOverrides(sources.pluginAgents, protectedBuiltinAgentNames),
+    forgeKitWorkflowAgents: filterProtectedAgentOverrides(
+      sources.forgeKitWorkflowAgents,
+      protectedBuiltinAgentNames,
+    ),
     agentDefinitionAgents: filterProtectedAgentOverrides(
       sources.agentDefinitionAgents,
       protectedBuiltinAgentNames,
@@ -91,6 +95,7 @@ function orderedCustomAgentSources(
 ): Record<string, unknown> {
   return {
     ...filterDisabledAgents(sources.pluginAgents, disabledAgentNames),
+    ...filterDisabledAgents(sources.forgeKitWorkflowAgents, disabledAgentNames),
     ...filterDisabledAgents(sources.userAgents, disabledAgentNames),
     ...filterDisabledAgents(sources.opencodeGlobalAgents, disabledAgentNames),
     ...filterDisabledAgents(sources.projectAgents, disabledAgentNames),

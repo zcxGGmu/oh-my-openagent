@@ -8,10 +8,16 @@ import { START_WORK_TEMPLATE } from "./templates/start-work"
 import { HANDOFF_TEMPLATE } from "./templates/handoff"
 import { REMOVE_AI_SLOPS_TEMPLATE, REMOVE_AI_SLOPS_TEAM_MODE_ADDENDUM } from "./templates/remove-ai-slops"
 import { HYPERPLAN_TEMPLATE } from "./templates/hyperplan"
+import {
+  loadForgeKitCompatibilityCommands,
+  loadForgeKitWorkflowCommands,
+} from "../forgekit-workflow/commands"
 
 interface LoadBuiltinCommandsOptions {
   useRegisteredAgents?: boolean
   teamModeEnabled?: boolean
+  forgeKitCompatibilityCommandsEnabled?: boolean
+  forgeKitWorkflowCommandsEnabled?: boolean
 }
 
 function resolveStartWorkAgent(options?: LoadBuiltinCommandsOptions): "atlas" | "sisyphus" {
@@ -146,6 +152,13 @@ export function loadBuiltinCommands(
       const { argumentHint: _argumentHint, ...openCodeCompatible } = definition
       commands[name] = { ...openCodeCompatible, name } as CommandDefinition
     }
+  }
+
+  if (options?.forgeKitCompatibilityCommandsEnabled) {
+    Object.assign(commands, loadForgeKitCompatibilityCommands())
+  }
+  if (options?.forgeKitWorkflowCommandsEnabled) {
+    Object.assign(commands, loadForgeKitWorkflowCommands())
   }
 
   return commands

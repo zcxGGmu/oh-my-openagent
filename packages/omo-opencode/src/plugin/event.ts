@@ -44,7 +44,7 @@ export function createEventHandler(args: {
       : (pluginConfig.runtime_fallback?.enabled ?? false));
   const isModelFallbackEnabled = hooks.modelFallback !== null && hooks.modelFallback !== undefined;
   const runEventHookSafely = createEventHookRunner();
-  const dispatchToHooks = createEventHookDispatcher(hooks, runEventHookSafely);
+  const dispatchToHooks = createEventHookDispatcher(hooks, runEventHookSafely, pluginConfig);
   const recentSyntheticIdles = new Map<string, number>();
   const recentRealIdles = new Map<string, number>();
   const recentAnyIdles = new Map<string, number>();

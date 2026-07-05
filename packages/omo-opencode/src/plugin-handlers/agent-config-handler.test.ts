@@ -7,6 +7,7 @@ import * as shared from "../shared"
 import * as sisyphusJunior from "../agents/sisyphus-junior"
 import type { OhMyOpenCodeConfig } from "../config"
 import * as agentLoader from "../features/claude-code-agent-loader"
+import { FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID } from "../features/forgekit-workflow/resources"
 import * as skillLoader from "../features/opencode-skill-loader"
 import type { LoadedSkill } from "../features/opencode-skill-loader"
 import { getAgentDisplayName, getAgentListDisplayName } from "../shared/agent-display-names"
@@ -939,6 +940,85 @@ describe("applyAgentConfig builtin override protection", () => {
       expect(result["definitions-agent"]?.prompt).toBe("from agent_definitions")
       expect(result["opencode-agent"]).toBeDefined()
       expect(result["opencode-agent"]?.prompt).toBe("from opencode.json")
+    })
+
+    test("does not register the compatibility patch agent while ForgeKit compatibility is disabled", async () => {
+      const result = await applyAgentConfig({
+        config: createBaseConfig(),
+        pluginConfig: createPluginConfig(),
+        ctx: { directory: "/tmp" },
+        pluginComponents: createPluginComponents(),
+      })
+
+      expect(result[FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID]).toBeUndefined()
+    })
+
+    test("registers the ForgeKit compatibility patch agent with restrictive object permissions when compatibility config is enabled", async () => {
+      const pluginConfig = createPluginConfig()
+      pluginConfig.agent4 = {
+        enabled: true,
+        commands: true,
+        skills: true,
+        bootstrap: true,
+        strict_contracts: true,
+        disable_conflicting_autonomy_hooks: true,
+        root: ".yuan-sheng",
+        review_required: true,
+      }
+      pluginConfig.agents = {
+        [FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID]: {
+          permission: "allow",
+        } as unknown as AgentConfig,
+      }
+
+      const result = await applyAgentConfig({
+        config: createBaseConfig(),
+        pluginConfig,
+        ctx: { directory: "/tmp" },
+        pluginComponents: createPluginComponents(),
+      })
+
+      const patchAgent = result[FORGEKIT_COMPATIBILITY_PATCH_AGENT_ID] as AgentConfig | undefined
+      expect(patchAgent).toBeDefined()
+      expect(patchAgent?.mode).toBe("primary")
+      expect(patchAgent?.prompt).toContain("RootCauseBlueprint")
+      expect(typeof patchAgent?.permission).toBe("object")
+      expect(patchAgent?.permission).not.toBe("allow")
+      expect((patchAgent?.permission as Record<string, unknown>).edit).toBe("ask")
+      expect((patchAgent?.permission as Record<string, unknown>).git).toBe("allow")
+      expect((patchAgent?.permission as Record<string, unknown>).node).toBe("allow")
+      expect((patchAgent?.permission as Record<string, unknown>).npm).toBe("ask")
+      expect((patchAgent?.permission as Record<string, unknown>).webfetch).toBe("deny")
+      expect((patchAgent?.permission as Record<string, unknown>).websearch).toBe("deny")
+    })
+
+    test("registers the ForgeKit patch agent alias when ForgeKit is enabled", async () => {
+      const pluginConfig = createPluginConfig()
+      pluginConfig.forgekit = {
+        enabled: true,
+        commands: true,
+        skills: true,
+        bootstrap: true,
+        strict_contracts: true,
+        disable_conflicting_autonomy_hooks: true,
+        root: ".yuan-sheng",
+        review_required: true,
+      }
+
+      const result = await applyAgentConfig({
+        config: createBaseConfig(),
+        pluginConfig,
+        ctx: { directory: "/tmp" },
+        pluginComponents: createPluginComponents(),
+      })
+
+      const patchAgent = result["forgekit-patch-builder"] as AgentConfig | undefined
+      expect(patchAgent).toBeDefined()
+      expect(patchAgent?.mode).toBe("primary")
+      expect(patchAgent?.prompt).toContain("RootCauseBlueprint")
+      expect(typeof patchAgent?.permission).toBe("object")
+      expect((patchAgent?.permission as Record<string, unknown>).edit).toBe("ask")
+      expect((patchAgent?.permission as Record<string, unknown>).websearch).toBe("deny")
     })
   })
 })

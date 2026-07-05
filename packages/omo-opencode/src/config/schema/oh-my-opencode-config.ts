@@ -12,7 +12,9 @@ import { CommentCheckerConfigSchema } from "./comment-checker"
 import { BuiltinCommandNameSchema } from "./commands"
 import { DefaultModeConfigSchema } from "./default-mode"
 import { ExperimentalConfigSchema } from "./experimental"
+import { ForgeKitCompatibilityConfigSchema } from "./forgekit-compatibility"
 import { GitMasterConfigSchema } from "./git-master"
+import { ForgeKitConfigSchema } from "./forgekit"
 import { I18nConfigSchema } from "./i18n"
 import { KeywordDetectorConfigSchema } from "./keyword-detector"
 import { NotificationConfigSchema } from "./notification"
@@ -40,6 +42,10 @@ export const OhMyOpenCodeConfigSchema = z.object({
   agent_order: z.array(z.string().max(128)).max(64).optional(),
   /** Paths to external agent definition files (.md or .json) */
   agent_definitions: AgentDefinitionsConfigSchema,
+  /** Legacy compatibility trigger for the ForgeKit workflow integration. */
+  agent4: ForgeKitCompatibilityConfigSchema,
+  /** Enable ForgeKit open-source development workflow integration. */
+  forgekit: ForgeKitConfigSchema,
   disabled_mcps: z.array(AnyMcpNameSchema).optional(),
   disabled_agents: z.array(z.string()).optional(),
   disabled_skills: z.array(z.string()).optional(),

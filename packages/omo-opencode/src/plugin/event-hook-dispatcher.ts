@@ -1,4 +1,6 @@
 import type { CreatedHooks } from "../create-hooks";
+import type { OhMyOpenCodeConfig } from "../config";
+import { shouldSuppressForgeKitWorkflowEventHook } from "../features/forgekit-workflow/runtime/hook-policy";
 import { log } from "../shared/logger";
 import { resolveMessageEventSessionID, resolveSessionEventID } from "../shared/event-session-id";
 import { isRecord } from "./event-error-utils";
@@ -34,17 +36,30 @@ export function createEventHookRunner(): EventHookRunner {
   };
 }
 
-export function createEventHookDispatcher(hooks: CreatedHooks, runEventHookSafely: EventHookRunner) {
+export function createEventHookDispatcher(
+  hooks: CreatedHooks,
+  runEventHookSafely: EventHookRunner,
+  pluginConfig?: OhMyOpenCodeConfig,
+) {
   return async (input: EventInput): Promise<void> => {
+    const sessionID = getEventSessionID(input);
+    const run = async (
+      hookName: string,
+      handler: Parameters<EventHookRunner>[1],
+    ): Promise<void> => {
+      if (shouldSuppressForgeKitWorkflowEventHook({ pluginConfig, sessionID, hookName })) return;
+      await runEventHookSafely(hookName, handler, input);
+    };
+
     await runEventHookSafely("autoUpdateChecker", hooks.autoUpdateChecker?.event, input);
     await runEventHookSafely("codegraphBootstrap", hooks.codegraphBootstrap?.event, input);
     await runEventHookSafely("astGrepSgProvision", hooks.astGrepSgProvision?.event, input);
     await runEventHookSafely("legacyPluginToast", hooks.legacyPluginToast?.event, input);
     await runEventHookSafely("claudeCodeHooks", hooks.claudeCodeHooks?.event, input);
-    await runEventHookSafely("backgroundNotificationHook", hooks.backgroundNotificationHook?.event, input);
+    await run("backgroundNotificationHook", hooks.backgroundNotificationHook?.event);
     await runEventHookSafely("sessionNotification", hooks.sessionNotification, input);
-    await runEventHookSafely("todoContinuationEnforcer", hooks.todoContinuationEnforcer?.handler, input);
-    await runEventHookSafely("unstableAgentBabysitter", hooks.unstableAgentBabysitter?.event, input);
+    await run("todoContinuationEnforcer", hooks.todoContinuationEnforcer?.handler);
+    await run("unstableAgentBabysitter", hooks.unstableAgentBabysitter?.event);
     await runEventHookSafely("preemptiveCompaction", hooks.preemptiveCompaction?.event, input);
     await runEventHookSafely("directoryAgentsInjector", hooks.directoryAgentsInjector?.event, input);
     await runEventHookSafely("directoryReadmeInjector", hooks.directoryReadmeInjector?.event, input);
@@ -65,7 +80,7 @@ export function createEventHookDispatcher(hooks: CreatedHooks, runEventHookSafel
     await runEventHookSafely("compactionContextInjector", hooks.compactionContextInjector?.event, input);
     await runEventHookSafely("compactionTodoPreserver", hooks.compactionTodoPreserver?.event, input);
     await runEventHookSafely("writeExistingFileGuard", hooks.writeExistingFileGuard?.event, input);
-    await runEventHookSafely("atlasHook", hooks.atlasHook?.handler, input);
-    await runEventHookSafely("autoSlashCommand", hooks.autoSlashCommand?.event, input);
+    await run("atlasHook", hooks.atlasHook?.handler);
+    await run("autoSlashCommand", hooks.autoSlashCommand?.event);
   };
 }

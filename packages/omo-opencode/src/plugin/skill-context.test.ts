@@ -5,6 +5,7 @@ import { join } from "node:path"
 
 import { OhMyOpenCodeConfigSchema } from "../config"
 import * as mcpLoader from "../features/claude-code-mcp-loader"
+import { FORGEKIT_COMPATIBILITY_SKILL_TARGETS } from "../features/forgekit-workflow/resources"
 import * as skillLoader from "../features/opencode-skill-loader"
 import * as opencodeConfigDir from "../shared/opencode-config-dir"
 import { createSkillContext } from "./skill-context"
@@ -443,6 +444,127 @@ describe("createSkillContext", () => {
       discoverProjectAgentsSkillsSpy.mockRestore()
       discoverGlobalAgentsSkillsSpy.mockRestore()
       readOpencodeConfigSkillsSpy.mockRestore()
+      getSystemMcpServerNamesSpy.mockRestore()
+    }
+  })
+
+  it("does not expose bundled ForgeKit compatibility skills while compatibility config is disabled", async () => {
+    const discoverConfigSourceSkillsSpy = spyOn(
+      skillLoader,
+      "discoverConfigSourceSkills",
+    ).mockResolvedValue([])
+    const discoverUserClaudeSkillsSpy = spyOn(
+      skillLoader,
+      "discoverUserClaudeSkills",
+    ).mockResolvedValue([])
+    const discoverProjectClaudeSkillsSpy = spyOn(
+      skillLoader,
+      "discoverProjectClaudeSkills",
+    ).mockResolvedValue([])
+    const discoverOpencodeGlobalSkillsSpy = spyOn(
+      skillLoader,
+      "discoverOpencodeGlobalSkills",
+    ).mockResolvedValue([])
+    const discoverOpencodeProjectSkillsSpy = spyOn(
+      skillLoader,
+      "discoverOpencodeProjectSkills",
+    ).mockResolvedValue([])
+    const discoverProjectAgentsSkillsSpy = spyOn(
+      skillLoader,
+      "discoverProjectAgentsSkills",
+    ).mockResolvedValue([])
+    const discoverGlobalAgentsSkillsSpy = spyOn(
+      skillLoader,
+      "discoverGlobalAgentsSkills",
+    ).mockResolvedValue([])
+    const getSystemMcpServerNamesSpy = spyOn(
+      mcpLoader,
+      "getSystemMcpServerNames",
+    ).mockReturnValue(new Set<string>())
+
+    const pluginConfig = OhMyOpenCodeConfigSchema.parse({})
+
+    try {
+      const result = await createSkillContext({
+        directory: testDirectory,
+        pluginConfig,
+      })
+
+      expect(result.mergedSkills.map((skill) => skill.name)).not.toContain(
+        FORGEKIT_COMPATIBILITY_SKILL_TARGETS.lifecycle,
+      )
+      expect(result.availableSkills.map((skill) => skill.name)).not.toContain(
+        FORGEKIT_COMPATIBILITY_SKILL_TARGETS.workflow,
+      )
+    } finally {
+      discoverConfigSourceSkillsSpy.mockRestore()
+      discoverUserClaudeSkillsSpy.mockRestore()
+      discoverProjectClaudeSkillsSpy.mockRestore()
+      discoverOpencodeGlobalSkillsSpy.mockRestore()
+      discoverOpencodeProjectSkillsSpy.mockRestore()
+      discoverProjectAgentsSkillsSpy.mockRestore()
+      discoverGlobalAgentsSkillsSpy.mockRestore()
+      getSystemMcpServerNamesSpy.mockRestore()
+    }
+  })
+
+  it("exposes bundled ForgeKit compatibility skills when compatibility skills are enabled", async () => {
+    const discoverUserClaudeSkillsSpy = spyOn(
+      skillLoader,
+      "discoverUserClaudeSkills",
+    ).mockResolvedValue([])
+    const discoverProjectClaudeSkillsSpy = spyOn(
+      skillLoader,
+      "discoverProjectClaudeSkills",
+    ).mockResolvedValue([])
+    const discoverOpencodeGlobalSkillsSpy = spyOn(
+      skillLoader,
+      "discoverOpencodeGlobalSkills",
+    ).mockResolvedValue([])
+    const discoverOpencodeProjectSkillsSpy = spyOn(
+      skillLoader,
+      "discoverOpencodeProjectSkills",
+    ).mockResolvedValue([])
+    const discoverProjectAgentsSkillsSpy = spyOn(
+      skillLoader,
+      "discoverProjectAgentsSkills",
+    ).mockResolvedValue([])
+    const discoverGlobalAgentsSkillsSpy = spyOn(
+      skillLoader,
+      "discoverGlobalAgentsSkills",
+    ).mockResolvedValue([])
+    const getSystemMcpServerNamesSpy = spyOn(
+      mcpLoader,
+      "getSystemMcpServerNames",
+    ).mockReturnValue(new Set<string>())
+
+    const pluginConfig = OhMyOpenCodeConfigSchema.parse({
+      agent4: { enabled: true },
+    })
+
+    try {
+      const result = await createSkillContext({
+        directory: testDirectory,
+        pluginConfig,
+      })
+
+      const skillNames = result.mergedSkills.map((skill) => skill.name)
+      expect(skillNames).toContain(FORGEKIT_COMPATIBILITY_SKILL_TARGETS.lifecycle)
+      expect(skillNames).toContain(FORGEKIT_COMPATIBILITY_SKILL_TARGETS.patchBuild)
+      expect(skillNames).toContain(FORGEKIT_COMPATIBILITY_SKILL_TARGETS.workflow)
+      expect(skillNames).toContain(FORGEKIT_COMPATIBILITY_SKILL_TARGETS.patchPlanWriter)
+      expect(result.availableSkills).toContainEqual({
+        name: FORGEKIT_COMPATIBILITY_SKILL_TARGETS.workflow,
+        description: expect.stringContaining("Agent4"),
+        location: "plugin",
+      })
+    } finally {
+      discoverUserClaudeSkillsSpy.mockRestore()
+      discoverProjectClaudeSkillsSpy.mockRestore()
+      discoverOpencodeGlobalSkillsSpy.mockRestore()
+      discoverOpencodeProjectSkillsSpy.mockRestore()
+      discoverProjectAgentsSkillsSpy.mockRestore()
+      discoverGlobalAgentsSkillsSpy.mockRestore()
       getSystemMcpServerNamesSpy.mockRestore()
     }
   })

@@ -287,6 +287,102 @@ describe("applyCommandConfig", () => {
     expect(controlCommandConfig["remove-ai-slops"]).toBeDefined();
   });
 
+  test("#given legacy workflow config is enabled #then builtin command loading enables compatibility commands", async () => {
+    // given
+    const pluginConfig = createParsedPluginConfig({
+      agent4: { enabled: true },
+    });
+    const config: Record<string, unknown> = { command: {} };
+
+    // when
+    await applyCommandConfig({
+      config,
+      pluginConfig,
+      ctx: { directory: "/tmp" },
+      pluginComponents: createPluginComponents(),
+    });
+
+    // then
+    expect(loadBuiltinCommandsSpy).toHaveBeenCalledWith(undefined, {
+      useRegisteredAgents: true,
+      teamModeEnabled: false,
+      forgeKitCompatibilityCommandsEnabled: true,
+      forgeKitWorkflowCommandsEnabled: false,
+    });
+  });
+
+  test("#given legacy workflow commands are disabled #then builtin command loading disables compatibility commands", async () => {
+    // given
+    const pluginConfig = createParsedPluginConfig({
+      agent4: { enabled: true, commands: false },
+    });
+    const config: Record<string, unknown> = { command: {} };
+
+    // when
+    await applyCommandConfig({
+      config,
+      pluginConfig,
+      ctx: { directory: "/tmp" },
+      pluginComponents: createPluginComponents(),
+    });
+
+    // then
+    expect(loadBuiltinCommandsSpy).toHaveBeenCalledWith(undefined, {
+      useRegisteredAgents: true,
+      teamModeEnabled: false,
+      forgeKitCompatibilityCommandsEnabled: false,
+      forgeKitWorkflowCommandsEnabled: false,
+    });
+  });
+
+  test("#given ForgeKit is enabled #then builtin command loading enables only ForgeKit-facing commands", async () => {
+    // given
+    const pluginConfig = createParsedPluginConfig({
+      forgekit: { enabled: true },
+    });
+    const config: Record<string, unknown> = { command: {} };
+
+    // when
+    await applyCommandConfig({
+      config,
+      pluginConfig,
+      ctx: { directory: "/tmp" },
+      pluginComponents: createPluginComponents(),
+    });
+
+    // then
+    expect(loadBuiltinCommandsSpy).toHaveBeenCalledWith(undefined, {
+      useRegisteredAgents: true,
+      teamModeEnabled: false,
+      forgeKitCompatibilityCommandsEnabled: false,
+      forgeKitWorkflowCommandsEnabled: true,
+    });
+  });
+
+  test("#given ForgeKit commands are disabled #then builtin command loading keeps ForgeKit commands disabled", async () => {
+    // given
+    const pluginConfig = createParsedPluginConfig({
+      forgekit: { enabled: true, commands: false },
+    });
+    const config: Record<string, unknown> = { command: {} };
+
+    // when
+    await applyCommandConfig({
+      config,
+      pluginConfig,
+      ctx: { directory: "/tmp" },
+      pluginComponents: createPluginComponents(),
+    });
+
+    // then
+    expect(loadBuiltinCommandsSpy).toHaveBeenCalledWith(undefined, {
+      useRegisteredAgents: true,
+      teamModeEnabled: false,
+      forgeKitCompatibilityCommandsEnabled: false,
+      forgeKitWorkflowCommandsEnabled: false,
+    });
+  });
+
   test("#given disabled_skills contains debugging #then no /debugging command registers", async () => {
     // given
     const pluginConfig = {

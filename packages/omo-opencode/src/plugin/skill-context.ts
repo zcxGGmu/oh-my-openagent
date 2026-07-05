@@ -24,6 +24,7 @@ import {
 } from "../features/opencode-skill-loader"
 import { resolveActiveBuiltinSkills } from "../features/builtin-skills"
 import { getSystemMcpServerNames } from "../features/claude-code-mcp-loader"
+import { createForgeKitWorkflowSkillsConfig } from "../features/forgekit-workflow/integration"
 import { adaptHostSkillConfig } from "../shared/host-skill-config"
 
 export type SkillContext = {
@@ -110,9 +111,11 @@ export async function createSkillContext(args: {
 
   const includeClaudeSkills = pluginConfig.claude_code?.skills !== false
   const hostSkillConfig = adaptHostSkillConfig(hostSkills ?? readOpencodeConfigSkills(directory))
+  const forgeKitWorkflowSkillConfig = createForgeKitWorkflowSkillsConfig(pluginConfig)
   const [
     configSourceSkills,
     hostConfigSkills,
+    forgeKitWorkflowSkills,
     userSkills,
     globalSkills,
     projectSkills,
@@ -127,6 +130,10 @@ export async function createSkillContext(args: {
     }),
     discoverConfigSourceSkills({
       config: hostSkillConfig,
+      configDir: directory,
+    }),
+    discoverConfigSourceSkills({
+      config: forgeKitWorkflowSkillConfig,
       configDir: directory,
     }),
     includeClaudeSkills ? discoverUserClaudeSkills() : Promise.resolve([]),
@@ -168,6 +175,10 @@ export async function createSkillContext(args: {
     browserProvider,
   )
   const activeConfigSourceSkills = filterDisabledSkills(filteredConfigSourceSkills, disabledSkills)
+  const activeForgeKitWorkflowSkills = filterDisabledSkills(
+    filterProviderGatedSkills(forgeKitWorkflowSkills, browserProvider),
+    disabledSkills,
+  )
   const activeUserSkills = filterDisabledSkills(filteredUserSkills, disabledSkills)
   const activeGlobalSkills = filterDisabledSkills(filteredGlobalSkills, disabledSkills)
   const activeProjectSkills = filterDisabledSkills(filteredProjectSkills, disabledSkills)
@@ -198,7 +209,10 @@ export async function createSkillContext(args: {
   const mergedSkills = mergeSkills(
     builtinSkills,
     pluginConfig.skills,
-    filterProtectedSharedAliasCollisions(activeConfigSourceSkills, protectedSharedAliasNames),
+    filterProtectedSharedAliasCollisions(
+      [...activeConfigSourceSkills, ...activeForgeKitWorkflowSkills],
+      protectedSharedAliasNames,
+    ),
     [
       ...filterProtectedSharedAliasCollisions(
         [...activeUserSkills, ...activeAgentsGlobalSkills],

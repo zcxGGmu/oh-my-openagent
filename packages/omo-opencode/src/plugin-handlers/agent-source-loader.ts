@@ -6,6 +6,7 @@ import {
   loadUserAgents,
   readOpencodeConfigAgents,
 } from "../features/claude-code-agent-loader";
+import { loadForgeKitWorkflowAgentSource } from "../features/forgekit-workflow/integration";
 import { log, migrateAgentConfig } from "../shared";
 import type {
   AgentConfigRecord,
@@ -38,6 +39,7 @@ function summarizeCustomAgents(
     ...Object.entries(sources.opencodeGlobalAgents),
     ...Object.entries(sources.opencodeProjectAgents),
     ...Object.entries(sources.pluginAgents).filter(([, config]) => config !== undefined),
+    ...Object.entries(sources.forgeKitWorkflowAgents).filter(([, config]) => config !== undefined),
     ...Object.entries(sources.agentDefinitionAgents),
     ...Object.entries(sources.opencodeConfigAgents),
   ]
@@ -61,6 +63,7 @@ export function loadAgentSources(params: ApplyAgentConfigParams): AgentSources {
   const opencodeGlobalAgents = loadOpencodeGlobalAgents();
   const opencodeProjectAgents = loadOpencodeProjectAgents(params.ctx.directory);
   const pluginAgents = migratePluginAgents(params.pluginComponents.agents);
+  const forgeKitWorkflowAgents = loadForgeKitWorkflowAgentSource(params.pluginConfig);
   const agentDefinitionAgents = params.pluginConfig.agent_definitions
     ? loadAgentDefinitions(
         params.pluginConfig.agent_definitions,
@@ -76,6 +79,7 @@ export function loadAgentSources(params: ApplyAgentConfigParams): AgentSources {
     opencodeGlobal: Object.keys(opencodeGlobalAgents).length,
     opencodeProject: Object.keys(opencodeProjectAgents).length,
     plugin: Object.keys(pluginAgents).length,
+    forgeKitWorkflow: Object.keys(forgeKitWorkflowAgents).length,
     agentDefinitions: Object.keys(agentDefinitionAgents).length,
     opencodeConfig: Object.keys(opencodeConfigAgents).length,
     config: Object.keys(configAgent ?? {}).length,
@@ -86,6 +90,7 @@ export function loadAgentSources(params: ApplyAgentConfigParams): AgentSources {
     opencodeGlobalAgents,
     opencodeProjectAgents,
     pluginAgents,
+    forgeKitWorkflowAgents,
     agentDefinitionAgents,
     opencodeConfigAgents,
     configAgent,

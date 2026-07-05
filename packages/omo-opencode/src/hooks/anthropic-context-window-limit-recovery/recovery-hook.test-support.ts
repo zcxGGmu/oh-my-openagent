@@ -33,6 +33,26 @@ export const parseAnthropicTokenLimitErrorMock = mock<ParseAnthropicTokenLimitEr
 }))
 
 const pluginConfig = {
+  agent4: {
+    enabled: false,
+    commands: true,
+    skills: true,
+    bootstrap: true,
+    strict_contracts: true,
+    disable_conflicting_autonomy_hooks: true,
+    root: ".yuan-sheng",
+    review_required: true,
+  },
+  forgekit: {
+    enabled: false,
+    commands: true,
+    skills: true,
+    bootstrap: true,
+    strict_contracts: true,
+    disable_conflicting_autonomy_hooks: true,
+    root: ".yuan-sheng",
+    review_required: true,
+  },
   git_master: {
     commit_footer: false,
     include_co_authored_by: false,

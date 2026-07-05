@@ -9,6 +9,8 @@ export type {
   I18nConfig,
   McpName,
   AgentName,
+  ForgeKitConfig,
+  ForgeKitCompatibilityConfig,
   HookName,
   BuiltinCommandName,
   CodegraphConfig,

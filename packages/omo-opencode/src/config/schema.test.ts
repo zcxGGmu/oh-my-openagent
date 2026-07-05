@@ -148,6 +148,106 @@ describe("disabled_mcps schema", () => {
   })
 })
 
+describe("OhMyOpenCodeConfigSchema - agent4 compatibility", () => {
+  test("defaults compatibility mode to disabled with ForgeKit contract settings", () => {
+    // given
+    const config = {}
+
+    // when
+    const result = OhMyOpenCodeConfigSchema.safeParse(config)
+
+    // then
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.agent4).toEqual({
+        enabled: false,
+        commands: true,
+        skills: true,
+        bootstrap: true,
+        strict_contracts: true,
+        disable_conflicting_autonomy_hooks: true,
+        root: ".yuan-sheng",
+        review_required: true,
+      })
+    }
+  })
+
+  test("accepts explicit compatibility mode overrides", () => {
+    // given
+    const config = {
+      agent4: {
+        enabled: true,
+        commands: false,
+        skills: false,
+        bootstrap: false,
+        strict_contracts: false,
+        disable_conflicting_autonomy_hooks: false,
+        root: ".custom-yuan-sheng",
+        review_required: false,
+      },
+    }
+
+    // when
+    const result = OhMyOpenCodeConfigSchema.safeParse(config)
+
+    // then
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.agent4).toEqual(config.agent4)
+    }
+  })
+})
+
+describe("OhMyOpenCodeConfigSchema - forgekit", () => {
+  test("defaults ForgeKit workflow to disabled with strict contract settings", () => {
+    // given
+    const config = {}
+
+    // when
+    const result = OhMyOpenCodeConfigSchema.safeParse(config)
+
+    // then
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.forgekit).toEqual({
+        enabled: false,
+        commands: true,
+        skills: true,
+        bootstrap: true,
+        strict_contracts: true,
+        disable_conflicting_autonomy_hooks: true,
+        root: ".yuan-sheng",
+        review_required: true,
+      })
+    }
+  })
+
+  test("accepts explicit ForgeKit facade overrides", () => {
+    // given
+    const config = {
+      forgekit: {
+        enabled: true,
+        commands: false,
+        skills: false,
+        bootstrap: false,
+        strict_contracts: false,
+        disable_conflicting_autonomy_hooks: false,
+        root: ".forgekit-yuan-sheng",
+        review_required: false,
+      },
+    }
+
+    // when
+    const result = OhMyOpenCodeConfigSchema.safeParse(config)
+
+    // then
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.forgekit).toEqual(config.forgekit)
+    }
+  })
+})
+
 describe("OhMyOpenCodeConfigSchema - model_capabilities", () => {
   test("accepts valid model capabilities config", () => {
     const input = {
