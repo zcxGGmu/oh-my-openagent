@@ -651,3 +651,28 @@
 - Expanded the ForgeKit README with a practical Quick Start, first-use flow, command examples, and step-by-step usage guide from discovery through archive.
 - Added Mermaid diagrams for the lifecycle, IssueScout normalization/routing, adapter architecture, TODO-to-patch flow, file-backed protocol, and compatibility boundary.
 - Verified README heading structure, local links, Mermaid fence balance, old marketing residue scan, and whitespace hygiene with `git diff --check`.
+
+## Phase 43: Bilingual README Switch
+
+- [x] Add language switch links to the English ForgeKit README.
+- [x] Replace the legacy Chinese README with a ForgeKit-first Chinese version.
+- [x] Keep English and Chinese README structures aligned.
+- [x] Run README link, Mermaid fence, legacy residue, and diff hygiene checks.
+
+## Phase 43 Review
+
+- Added language switch links at the top of both `README.md` and `README.zh-cn.md`.
+- Replaced the legacy Chinese README with a ForgeKit-first Chinese version aligned to the English README structure, including Quick Start, usage guide, commands, IssueScout, architecture, diagrams, protocol, and compatibility notes.
+- Verified both READMEs have resolving local links, six Mermaid diagrams, balanced fenced code blocks, no old marketing residue, and clean diff hygiene.
+
+## Phase 44: README Diagram Polish
+
+- [x] Restyle README Mermaid diagrams with clearer grouping, semantic colors, and concise labels.
+- [x] Keep English and Chinese README diagrams structurally aligned.
+- [x] Validate Mermaid fences, local links, old marketing residue, and diff hygiene.
+
+## Phase 44 Review
+
+- Restyled all six README Mermaid diagrams using clearer grouping, semantic colors, concise labels, and visual hierarchy inspired by the available technical diagram skill.
+- Kept English and Chinese README diagrams structurally aligned across lifecycle, IssueScout, architecture, TODO-to-patch sequence, file-backed protocol, and compatibility boundary visuals.
+- Verified both READMEs still have six Mermaid blocks, balanced fenced code blocks, resolving local links, no old marketing residue, and clean diff hygiene.

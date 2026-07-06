@@ -1,3 +1,8 @@
+<p align="right">
+  <a href="README.md"><strong>English</strong></a> ·
+  <a href="README.zh-cn.md">简体中文</a>
+</p>
+
 # ForgeKit
 
 ForgeKit is an open-source software development workflow layer for agentic coding harnesses.
@@ -71,18 +76,42 @@ The goal is simple: make AI development agents behave more like disciplined open
 ## Workflow
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#eff6ff","primaryBorderColor":"#2563eb","primaryTextColor":"#111827","lineColor":"#2563eb","fontFamily":"Helvetica Neue, Arial, sans-serif"}}}%%
 flowchart LR
-  A["Maintainer Request"] --> B["IssueScout"]
-  B --> C["WorkItem Bundle"]
-  C --> D["SpecPlanner"]
-  D --> E["PatchPlan"]
-  E --> F["PatchBuilder"]
-  F --> G["PatchCandidate"]
-  G --> H["Verifier"]
-  H --> I["Regression Evidence"]
-  I --> J["Reviewer"]
-  J --> K["Archivist"]
-  K --> L["Archived Change"]
+  classDef signal fill:#fff7ed,stroke:#f97316,color:#111827,stroke-width:1.5px
+  classDef scout fill:#eff6ff,stroke:#2563eb,color:#111827,stroke-width:1.5px
+  classDef plan fill:#f5f3ff,stroke:#7c3aed,color:#111827,stroke-width:1.5px
+  classDef patch fill:#f0fdf4,stroke:#16a34a,color:#111827,stroke-width:1.5px
+  classDef verify fill:#fef2f2,stroke:#dc2626,color:#111827,stroke-width:1.5px
+  classDef archive fill:#f8fafc,stroke:#64748b,color:#111827,stroke-width:1.5px
+
+  A["Maintainer Request<br/><small>issue, bug, CI, TODO</small>"]:::signal
+
+  subgraph Discover["Discover"]
+    B["IssueScout<br/><small>collect and normalize</small>"]:::scout
+    C["WorkItem Bundle<br/><small>.forgekit/work</small>"]:::scout
+  end
+
+  subgraph Plan["Plan"]
+    D["SpecPlanner<br/><small>scope and design</small>"]:::plan
+    E["PatchPlan<br/><small>confirmed contract</small>"]:::plan
+  end
+
+  subgraph Build["Build"]
+    F["PatchBuilder<br/><small>smallest safe diff</small>"]:::patch
+    G["PatchCandidate<br/><small>diff + metadata</small>"]:::patch
+  end
+
+  subgraph Prove["Prove"]
+    H["Verifier<br/><small>run checks</small>"]:::verify
+    I["Regression Evidence<br/><small>fresh proof</small>"]:::verify
+    J["Reviewer<br/><small>risk and quality gate</small>"]:::verify
+  end
+
+  K["Archivist<br/><small>sync final state</small>"]:::archive
+  L["Archived Change<br/><small>closed lifecycle</small>"]:::archive
+
+  A --> B --> C --> D --> E --> F --> G --> H --> I --> J --> K --> L
 ```
 
 ForgeKit treats files as source of truth. Chat can explain decisions, but durable artifacts drive the workflow.
@@ -191,17 +220,39 @@ Legacy command names from the previous Agent4/Comet surface remain available thr
 IssueScout is the exploration agent layer for open-source maintenance. It discovers unresolved work and turns it into downstream development tasks.
 
 ```mermaid
-flowchart TD
-  A["Inline Issue Objects"] --> E["IssueScout Normalization"]
-  B["JSON Issue Export"] --> E
-  C["JSONL Issue Stream"] --> E
-  D["Repository TODO/FIXME"] --> E
-  E --> F{"Actionable?"}
-  F -->|"Yes"| G["Subtasks: Reproducer, PatchBuilder, Verifier, Reviewer"]
-  F -->|"No"| H["Clarifying Questions"]
-  G --> I[".forgekit/work/<issue-id>/"]
-  H --> I
-  I --> J[".forgekit/work/manifest.json"]
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryBorderColor":"#d1d5db","primaryTextColor":"#111827","lineColor":"#2563eb","fontFamily":"Helvetica Neue, Arial, sans-serif"}}}%%
+flowchart TB
+  classDef input fill:#fff7ed,stroke:#f97316,color:#111827,stroke-width:1.5px
+  classDef normalize fill:#eff6ff,stroke:#2563eb,color:#111827,stroke-width:1.5px
+  classDef decision fill:#f8fafc,stroke:#64748b,color:#111827,stroke-width:1.5px
+  classDef action fill:#f0fdf4,stroke:#16a34a,color:#111827,stroke-width:1.5px
+  classDef clarify fill:#fef2f2,stroke:#dc2626,color:#111827,stroke-width:1.5px
+  classDef output fill:#f5f3ff,stroke:#7c3aed,color:#111827,stroke-width:1.5px
+
+  subgraph Sources["Issue Sources"]
+    A["Inline Issue<br/><small>tool or prompt input</small>"]:::input
+    B["JSON Export<br/><small>GitHub-style array</small>"]:::input
+    C["JSONL Stream<br/><small>one issue per line</small>"]:::input
+    D["Repo TODO/FIXME<br/><small>file + line evidence</small>"]:::input
+  end
+
+  E["Normalize WorkItem<br/><small>id, source, labels, state</small>"]:::normalize
+  F{"Enough evidence?"}:::decision
+
+  G["Actionable Route<br/><small>Reproducer -> PatchBuilder -> Verifier -> Reviewer</small>"]:::action
+  H["Clarification Route<br/><small>expected behavior, reproduction, proof</small>"]:::clarify
+
+  I["Issue Bundle<br/><small>brief, context, routing, subtasks</small>"]:::output
+  J["Run Manifest<br/><small>.forgekit/work/manifest.json</small>"]:::output
+
+  A --> E
+  B --> E
+  C --> E
+  D --> E
+  E --> F
+  F -->|"yes"| G --> I
+  F -->|"no"| H --> I
+  I --> J
 ```
 
 Current inputs:
@@ -284,44 +335,52 @@ ForgeKit itself currently targets the OpenCode adapter surface. The Codex Light 
 ForgeKit is layered over the existing runtime instead of replacing it all at once.
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryBorderColor":"#d1d5db","primaryTextColor":"#111827","lineColor":"#2563eb","fontFamily":"Helvetica Neue, Arial, sans-serif"}}}%%
 flowchart TB
+  classDef core fill:#eff6ff,stroke:#2563eb,color:#111827,stroke-width:1.5px
+  classDef adapter fill:#f5f3ff,stroke:#7c3aed,color:#111827,stroke-width:1.5px
+  classDef runtime fill:#f0fdf4,stroke:#16a34a,color:#111827,stroke-width:1.5px
+  classDef compat fill:#fff7ed,stroke:#f97316,color:#111827,stroke-width:1.5px
+  classDef boundary fill:#f8fafc,stroke:#64748b,color:#111827,stroke-dasharray:5 5
+
   subgraph Core["Harness-Neutral Core"]
-    A["packages/forgekit-core"]
+    A["forgekit-core<br/><small>WorkItem, bundles, manifests</small>"]:::core
   end
 
   subgraph Adapter["OpenCode Adapter Surface"]
-    B["forgekit-triage"]
-    C["forgekit-workflow"]
-    D["config schema"]
-    E["commands and prompts"]
+    B["forgekit-triage<br/><small>IssueScout runner</small>"]:::adapter
+    C["forgekit-workflow<br/><small>commands, config, bootstrap</small>"]:::adapter
+    D["schema facade<br/><small>forgekit config</small>"]:::adapter
+    E["commands/prompts<br/><small>ForgeKit UX</small>"]:::adapter
   end
 
   subgraph Runtime["Existing Runtime Primitives"]
-    F["Hooks"]
-    G["Skills"]
-    H["Tools"]
-    I["MCP / LSP"]
-    J["Safety Guards"]
+    F["Hooks"]:::runtime
+    G["Skills"]:::runtime
+    H["Tools"]:::runtime
+    I["MCP / LSP"]:::runtime
+    J["Safety Guards"]:::runtime
   end
 
   subgraph Compatibility["Compatibility Boundary"]
-    K["ysclaw-agent4 resources"]
-    L["legacy commands"]
-    M[".yuan-sheng / .comet.yaml"]
+    K["compat facade<br/><small>isolated imports</small>"]:::boundary
+    L["legacy resources<br/><small>Agent4 / Comet</small>"]:::compat
+    M["legacy storage<br/><small>.yuan-sheng / .comet.yaml</small>"]:::compat
   end
 
   A --> B
   A --> C
   B --> E
   C --> D
+  C --> E
   C --> F
   C --> G
   C --> H
   C --> I
   C --> J
   C --> K
-  K --> L
-  K --> M
+  K -.-> L
+  K -.-> M
 ```
 
 The important boundary is intentional: ForgeKit code should use ForgeKit-facing modules. Old names should stay isolated in compatibility modules unless a legacy config key, command, state file, or resource path must remain supported.
@@ -331,7 +390,9 @@ The important boundary is intentional: ForgeKit code should use ForgeKit-facing 
 ### From Repository TODO To Patch
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#eff6ff","primaryBorderColor":"#2563eb","actorBorder":"#2563eb","actorBkg":"#eff6ff","activationBkgColor":"#f0fdf4","activationBorderColor":"#16a34a","sequenceNumberColor":"#64748b","fontFamily":"Helvetica Neue, Arial, sans-serif"}}}%%
 sequenceDiagram
+  autonumber
   participant M as Maintainer
   participant S as IssueScout
   participant P as SpecPlanner
@@ -339,15 +400,26 @@ sequenceDiagram
   participant V as Verifier
   participant R as Reviewer
 
-  M->>S: /issue-scout scan TODO/FIXME
-  S->>S: Normalize TODO into WorkItem
-  S->>M: Write .forgekit/work manifest and bundle
-  M->>P: /spec-plan selected bundle
-  P->>M: PatchPlan for confirmation
-  M->>B: /patch-build confirmed plan
-  B->>V: PatchCandidate and diff
-  V->>R: Regression evidence
-  R->>M: Review result and archive readiness
+  rect rgb(239, 246, 255)
+    M->>S: /issue-scout scan TODO/FIXME
+    S->>S: Normalize comments into WorkItems
+    S-->>M: Write manifest and handoff bundles
+  end
+
+  rect rgb(245, 243, 255)
+    M->>P: /spec-plan selected bundle
+    P-->>M: PatchPlan for confirmation
+  end
+
+  rect rgb(240, 253, 244)
+    M->>B: /patch-build confirmed plan
+    B-->>V: PatchCandidate and diff
+  end
+
+  rect rgb(254, 242, 242)
+    V-->>R: Regression evidence
+    R-->>M: Review result and archive readiness
+  end
 ```
 
 ### Hotfix Path
@@ -406,19 +478,29 @@ openspec/changes/<change-name>/.comet.yaml
 Those names are compatibility storage facts, not the ForgeKit product vocabulary.
 
 ```mermaid
-flowchart LR
-  A["RootCauseBlueprint"] --> B["PatchPlan"]
-  B --> C["PatchCandidate"]
-  C --> D["PatchRegressionResult"]
-  D --> E["VerifiedPatchPackage"]
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryBorderColor":"#d1d5db","primaryTextColor":"#111827","lineColor":"#2563eb","fontFamily":"Helvetica Neue, Arial, sans-serif"}}}%%
+flowchart TB
+  classDef artifact fill:#eff6ff,stroke:#2563eb,color:#111827,stroke-width:1.5px
+  classDef evidence fill:#f0fdf4,stroke:#16a34a,color:#111827,stroke-width:1.5px
+  classDef storage fill:#fff7ed,stroke:#f97316,color:#111827,stroke-width:1.5px
+  classDef state fill:#f8fafc,stroke:#64748b,color:#111827,stroke-dasharray:5 5
 
-  subgraph Storage["Current Compatibility Storage"]
-    F[".yuan-sheng/<change>/agent3"]
-    G[".yuan-sheng/<change>/agent4"]
-    H[".yuan-sheng/<change>/agent5"]
-    I["openspec/changes/<change>/.comet.yaml"]
+  subgraph Logical["ForgeKit Logical Chain"]
+    A["RootCauseBlueprint<br/><small>problem and evidence</small>"]:::artifact
+    B["PatchPlan<br/><small>confirmed implementation contract</small>"]:::artifact
+    C["PatchCandidate<br/><small>diff and metadata</small>"]:::artifact
+    D["PatchRegressionResult<br/><small>fresh verification</small>"]:::evidence
+    E["VerifiedPatchPackage<br/><small>review-ready handoff</small>"]:::evidence
   end
 
+  subgraph Storage["Current Compatibility Storage"]
+    F["agent3<br/><small>root-cause-blueprint.json</small>"]:::storage
+    G["agent4<br/><small>plan, diff, candidate, regression</small>"]:::storage
+    H["agent5<br/><small>verified package</small>"]:::storage
+    I[".comet.yaml<br/><small>active change state</small>"]:::state
+  end
+
+  A --> B --> C --> D --> E
   A -.-> F
   B -.-> G
   C -.-> G
@@ -467,17 +549,42 @@ What changes in ForgeKit:
 - Compatibility assets are isolated behind ForgeKit-facing facades.
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryColor":"#ffffff","primaryBorderColor":"#d1d5db","primaryTextColor":"#111827","lineColor":"#2563eb","fontFamily":"Helvetica Neue, Arial, sans-serif"}}}%%
 flowchart LR
-  A["Legacy Runtime Capabilities"] --> B["Compatibility Boundary"]
-  B --> C["ForgeKit Facades"]
-  C --> D["ForgeKit User Surface"]
+  classDef legacy fill:#fff7ed,stroke:#f97316,color:#111827,stroke-width:1.5px
+  classDef boundary fill:#f8fafc,stroke:#64748b,color:#111827,stroke-dasharray:5 5
+  classDef facade fill:#eff6ff,stroke:#2563eb,color:#111827,stroke-width:1.5px
+  classDef surface fill:#f0fdf4,stroke:#16a34a,color:#111827,stroke-width:1.5px
 
-  A1["Agent4 / Comet assets"] --> B
-  A2["Legacy commands"] --> B
-  A3["Existing hooks and tools"] --> B
-  D1["IssueScout"] --> D
-  D2["PatchBuilder"] --> D
-  D3["Verifier / Reviewer"] --> D
+  subgraph Legacy["Legacy Runtime Capabilities"]
+    A1["Agent4 / Comet assets"]:::legacy
+    A2["legacy commands"]:::legacy
+    A3["existing hooks and tools"]:::legacy
+  end
+
+  B["Compatibility Boundary<br/><small>old names stop here</small>"]:::boundary
+
+  subgraph Facades["ForgeKit Facades"]
+    C1["config facade"]:::facade
+    C2["resource facade"]:::facade
+    C3["protocol facade"]:::facade
+  end
+
+  subgraph Surface["ForgeKit User Surface"]
+    D1["IssueScout"]:::surface
+    D2["PatchBuilder"]:::surface
+    D3["Verifier / Reviewer"]:::surface
+  end
+
+  A1 --> B
+  A2 --> B
+  A3 --> B
+  B --> C1
+  B --> C2
+  B --> C3
+  C1 --> D1
+  C2 --> D2
+  C3 --> D3
 ```
 
 ## Development
