@@ -625,3 +625,29 @@
 - Added `todo_source_scan` to the ForgeKit triage adapter runner and covered it with adapter tests.
 - Updated the Triage Scout prompt, ForgeKit guide, and implementation plan so local TODO/FIXME scanning is now part of the ForgeKit exploration workflow.
 - Verification recorded under `.omo/evidence/20260704-agent4-graft/phase40-final-check.txt` and `.omo/evidence/20260704-agent4-graft/phase40-opencode-qa.txt`: focused tests passed with `18 pass, 0 fail`, ForgeKit core typecheck passed, OMO OpenCode typecheck passed, `git diff --check` passed, and OpenCode QA common/server/SSE checks passed.
+
+## Phase 41: ForgeKit README Rewrite
+
+- [x] Replace the legacy oh-my-openagent README with a ForgeKit-first project entry.
+- [x] Explain ForgeKit positioning, lifecycle, commands, IssueScout, compatibility boundaries, and install path.
+- [x] Keep legacy package/runtime naming only where needed for install and compatibility accuracy.
+- [x] Run README structure checks and diff hygiene.
+
+## Phase 41 Review
+
+- Replaced the legacy marketing-heavy README with a ForgeKit-first project entry focused on open-source maintenance workflow, IssueScout, commands, architecture, file-backed protocol, fail-closed rules, and migration boundaries.
+- Kept `oh-my-openagent`, `oh-my-opencode`, `lazycodex-ai`, `.yuan-sheng`, and `.comet.yaml` references only where needed for install, package transition, or compatibility accuracy.
+- Verified README heading structure, local documentation links, absence of old marketing residue, and whitespace hygiene with `git diff --check`.
+
+## Phase 42: README Usage Guide And Diagrams
+
+- [x] Add a practical Quick Start and usage guide to the ForgeKit README.
+- [x] Add lifecycle, IssueScout, architecture, and compatibility-boundary Mermaid diagrams.
+- [x] Keep README concise while making first-use flows concrete.
+- [x] Run README structure, link, Mermaid fence, and diff hygiene checks.
+
+## Phase 42 Review
+
+- Expanded the ForgeKit README with a practical Quick Start, first-use flow, command examples, and step-by-step usage guide from discovery through archive.
+- Added Mermaid diagrams for the lifecycle, IssueScout normalization/routing, adapter architecture, TODO-to-patch flow, file-backed protocol, and compatibility boundary.
+- Verified README heading structure, local links, Mermaid fence balance, old marketing residue scan, and whitespace hygiene with `git diff --check`.
